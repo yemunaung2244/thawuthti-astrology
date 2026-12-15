@@ -21,8 +21,8 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Prepare static HTML
         run: mkdir -p _site && cp index.html _site/
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@v4
