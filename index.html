@@ -492,7 +492,7 @@
     }
 
     .reason-toggle summary::-webkit-details-marker { display: none; }
-    .reason-toggle[open] .chevron { transform: rotate(180deg); }
+    .reason-toggle[open] > summary .chevron { transform: rotate(180deg); }
     .chevron { transition: transform 0.2s ease; display: inline-block; }
 
     .reason-prose {
@@ -596,7 +596,7 @@
     }
     .kakkin-box summary::-webkit-details-marker { display: none; }
     .kakkin-body { padding: 0 14px 14px 14px; border-top: 1px solid var(--border); }
-    #kakkin-output { scroll-margin-top: 12px; scroll-margin-bottom: calc(100px + env(safe-area-inset-bottom)); }
+    #kakkin-output { scroll-margin-top: 116px; scroll-margin-bottom: calc(100px + env(safe-area-inset-bottom)); }
     .verse-banner {
       padding: 12px 14px; border-radius: var(--radius-sm);
       background: #FFFFFF; border-left: 3px solid var(--accent);
