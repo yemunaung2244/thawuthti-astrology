@@ -594,6 +594,61 @@
       background: var(--accent-soft); border-left: 3px solid var(--accent);
       font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 10px;
     }
+
+    /* Compact calculation sheet; other views retain their existing styles. */
+    #view-calc.is-sheet .mode-bar, #view-calc.is-sheet #input-summary-bar { display:none!important; }
+    #view-calc.is-sheet #charts-container { gap:10px; }
+    .calc-sheet { background:#fff; border:1px solid #dce3e7; border-radius:14px; padding:12px 10px; color:#192329; min-width:0; }
+    .sheet-head { display:flex; align-items:center; justify-content:space-between; gap:6px; border-bottom:1px solid #dce3e7; padding-bottom:7px; }
+    .sheet-person { min-width:0; margin:0; font-size:16px; overflow-wrap:anywhere; }
+    .sheet-tools { display:flex; flex:none; gap:1px; }
+    .sheet-tools button { display:grid; place-items:center; width:41px; height:44px; padding:0; border:0; border-radius:8px; background:none; color:#192329; cursor:pointer; }
+    .sheet-tools button:hover,.sheet-tools button:focus-visible { background:#edf5f6; }
+    .sheet-tools svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+    .sheet-upper { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding-top:10px; align-items:start; }
+    .sheet-middle { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.5fr); gap:9px; align-items:start; margin-top:10px; }
+    .sheet-fig { margin:0; min-width:0; text-align:center; }
+    .sheet-fig h3,.sheet-towers caption { margin:0 0 4px; padding:0; color:#192329; font-size:12px; font-weight:700; line-height:1.65; text-align:center; }
+    .sheet-note { color:#455660; font-size:11px; line-height:1.6; margin:4px 0 0; }
+    .sheet-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:27px; margin-top:2px; }
+    .sheet-grid span { display:grid; place-items:center; border-right:1.5px solid #486b80; border-bottom:1.5px solid #486b80; min-width:0; font-size:16px; line-height:1.25; }
+    .sheet-grid span:nth-child(3n) { border-right:0; }
+    .sheet-grid span:nth-child(n+7) { border-bottom:0; }
+    .sheet-grid span.blank { color:transparent; }
+    .sheet-green { background:#e5f2ee; color:#165e53; font-weight:700; }
+    .sheet-blue { background:#e7f0f9; color:#245778; font-weight:700; }
+    .sheet-rose { background:#fae9ec; color:#922d40; font-weight:700; }
+    .sheet-grid .sheet-name-slot { font-size:14px; }
+    .sheet-meta { margin:0; font-size:11px; line-height:1.85; min-width:0; overflow-wrap:anywhere; }
+    .sheet-meta div { display:flex; flex-wrap:wrap; column-gap:4px; }
+    .sheet-meta dt { color:#455660; }
+    .sheet-meta dd { margin:0; font-weight:700; }
+    .sheet-meta .sheet-born { color:#165e53; }
+    .sheet-towers { display:grid; grid-template-columns:.84fr 1fr 1fr 1.1fr; gap:7px; margin-top:12px; }
+    .sheet-towers table { width:100%; border-collapse:collapse; table-layout:fixed; font-variant-numeric:tabular-nums; min-width:0; }
+    .sheet-towers th { font-size:10px; color:#455660; padding:1px 0 3px; font-weight:600; }
+    .sheet-towers td { text-align:center; padding:1px 0; font-size:15px; height:25px; line-height:1.5; }
+    .sheet-towers tbody tr:nth-child(3) td { border-bottom:1.5px solid #486b80; }
+    .sheet-status { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 10px; margin:8px 0 0; font-size:12px; text-align:center; font-weight:700; }
+    .sheet-status span { padding:1px 5px; border-radius:4px; }
+    .sheet-detail { border:1px solid var(--border); border-radius:12px; background:#fff; padding:0 10px 8px; }
+    .sheet-detail>summary { cursor:pointer; font-weight:700; padding:9px 0 2px; }
+    .sheet-detail .card { margin-top:8px; }
+    @media(max-width:360px) {
+      #view-calc.is-sheet .calc-sheet { padding-inline:7px; }
+      .sheet-upper,.sheet-middle,.sheet-towers { gap:5px; }
+      .sheet-tools button { width:37px; }
+      .sheet-fig h3,.sheet-towers caption { font-size:11px; }
+    }
+    @media print {
+      body:has(#view-calc.is-sheet:not(.hidden)), body:has(#view-calc.is-sheet:not(.hidden)) .app-shell { background:#fff; }
+      .app-shell:has(#view-calc.is-sheet:not(.hidden)) { max-width:180mm; padding:0; }
+      .app-shell:has(#view-calc.is-sheet:not(.hidden)) > header,
+      .app-shell:has(#view-calc.is-sheet:not(.hidden)) > nav,
+      #view-calc.is-sheet .sheet-tools, #view-calc.is-sheet .sheet-detail,
+      #view-calc.is-sheet #charts-container > button { display:none!important; }
+      #view-calc.is-sheet .calc-sheet { break-inside:avoid; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+    }
   </style>
 </head>
 <body>
@@ -711,16 +766,25 @@
         </form>
 
         <div id="charts-container" class="stack hidden">
+          <section class="calc-sheet" aria-label="တွက်ကိန်းအနှစ်ချုပ်">
+            <header class="sheet-head">
+              <h2 id="sheet-person" class="sheet-person"></h2>
+              <div class="sheet-tools"><button type="button" aria-label="ပြင်မည်" title="ပြင်မည်" onclick="toggleInputForm(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='m14 5 5 5M4 20l5-1 12-12a2 2 0 0 0-4-4L5 15l-1 5z'/></svg></button><button type="button" aria-label="ပုံနှိပ်မည်" title="ပုံနှိပ်မည်" onclick="window.print()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M7 8V3h10v5M7 17H4V9h16v8h-3M7 13h10v8H7z'/><path d='M17 11h1'/></svg></button><button type="button" aria-label="ဇာတာအသစ်" title="ဇာတာအသစ်" onclick="startNewSheetChart()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M12 5v14M5 12h14'/></svg></button><button type="button" aria-label="မှတ်တမ်း" title="မှတ်တမ်း" onclick="switchMainTab('saved')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M3 18V6h7l2 3h9l-3 9H3z'/></svg></button></div>
+            </header>
+            <div id="sheet-body"></div>
+          </section>
           <button type="button" onclick="switchMainTab('pred')" class="btn-primary btn-cta-split">
             <span>အဟောနှင့် ယတြာများ ဖတ်ရှုမည်</span>
             <span style="font-size:18px;line-height:1;">→</span>
           </button>
 
+          <details class="sheet-detail"><summary>တွက်ကိန်း အသေးစိတ်</summary>
           <div id="chart-overview" class="card"></div>
           <div id="chart-mahabote" class="card"></div>
           <div id="chart-atthalag" class="card"></div>
           <div id="chart-mula" class="card"></div>
           <div id="chart-pawatti" class="card"></div>
+          </details>
         </div>
         </div>
 
@@ -2470,6 +2534,80 @@
       document.getElementById('chart-pawatti').innerHTML = renderPillarCard('ပဝတ္တိ ဆန်းတိုင် (၃) မျိုး — ဗဟိဒ္ဓ', `ကောဇာဇေယျ (${toMM(input.kozaME)})`, pawatti);
     }
 
+
+    function renderCompactSheet(res) {
+      const { input, mahabote, atthalag, mula, pawatti, nameInfo, birthDay, birthDay7 } = res;
+      const order = [null, 'adhipati', null, 'ahtun', 'thaik', 'yaza', 'binga', 'marana', 'puti'];
+      const n = value => Number.isInteger(value) ? toMM(value) : '·';
+      const chart = (title, cells, note = '') => `<figure class="sheet-fig"><h3>${title}</h3><div class="sheet-grid">${cells.map(([value,cls]) => `<span class="${cls || (value === '' ? 'blank' : '')}">${value}</span>`).join('')}</div>${note ? `<figcaption class="sheet-note">${note}</figcaption>` : ''}</figure>`;
+      const mapCells = (map, sparse = false) => order.map(id => {
+        const p = id === null ? null : map[id];
+        return p === null || (sparse && p !== birthDay7) ? ['', ''] : [n(p), p === birthDay7 ? 'sheet-green' : ''];
+      });
+      const yRem = ((input.kozaME % 7) + 7) % 7;
+      const yStart = MAHABOTE_ORDER.indexOf(yRem);
+      const kozaMap = Object.fromEntries(MAHABOTE_HOUSES.map((house,i) => [house.id, MAHABOTE_ORDER[(yStart + i) % 7]]));
+      const ordinal = ATTHALAG_ORDER.indexOf(birthDay);
+      const karakaOrder = KARAKA_LIST.map((_,i) => ATTHALAG_ORDER[(ordinal+i) % ATTHALAG_ORDER.length]);
+      const atthaCells = [...karakaOrder];
+      atthaCells.splice(4,0,null);
+      const nameCells = Array.from({length:9}, () => ['', '']);
+      if (nameInfo) {
+        nameCells[3] = [n(nameInfo.firstPlanet),'sheet-blue sheet-name-slot'];
+        nameCells[5] = [n(nameInfo.lastPlanet),'sheet-rose sheet-name-slot'];
+      }
+      const date = (input.birthDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const birthDate = date ? toMM(`${date[3]} / ${date[2]} / ${date[1]}`) : '—';
+      const calcDate = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Yangon',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
+      const cell = (p, marker) => [n(p),marker || ''];
+      const z = (p) => cell(p,p === birthDay7 ? 'sheet-green' : '');
+      const pair = rows => rows.map(r => [
+        cell(r.attaP,r.isNameFirst ? 'sheet-blue' : r.isNameLast ? 'sheet-rose' : r.attaP === birthDay7 ? 'sheet-green' : ''),
+        z(r.paraP)
+      ]);
+      const table = (title, heads, rows) => `<table><caption>${title}</caption><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(([value,cls]) => `<td class="${cls}">${value}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+      document.getElementById('sheet-person').textContent = input.name;
+      document.getElementById('sheet-body').innerHTML = `
+        <div class="sheet-upper">
+          ${chart('မူလမဟာဘုတ်',mapCells(mahabote.map),`${n(input.birthME)} ခု · ${n(mahabote.rem)} ကြွင်း`)}
+          ${chart('အမည်နံ',nameCells,nameInfo ? 'အရင်း · အဖျား' : 'အမည်နံ မရရှိပါ')}
+          ${chart('ကောဇာမဟာဘုတ်',mapCells(kozaMap),`${n(input.kozaME)} ခု · ${n(yRem)} ကြွင်း`)}
+        </div>
+        <div class="sheet-middle">
+          ${chart('အဋ္ဌလဂ်ခွင်',atthaCells.map(p => p === null ? ['', ''] : cell(PLANETS[p].duration,p === atthalag.gyoSar ? 'sheet-blue' : p === atthalag.thetYauk ? 'sheet-rose' : '')))}
+          ${chart('မွေးနံခွင်',mapCells(mahabote.map,true))}
+          <dl class="sheet-meta">
+            <div><dt>တွက်</dt><dd>${toMM(calcDate)}</dd></div>
+            <div><dt>မွေး</dt><dd>${birthDate}</dd></div>
+            <div><dt>အသက်</dt><dd>${n(input.age)} နှစ်</dd></div>
+            <div><dt>မွေးနံ</dt><dd class="sheet-born">${PLANETS[birthDay].name} · ${mahabote.birthHouse.name}ဖွား</dd></div>
+          </dl>
+        </div>
+        <div class="sheet-towers">
+          ${table('ဇေယျတိုင်',['မူလ','ကောဇာ'],mula.zeya.map((p,i) => [z(p),z(pawatti.zeya[i])]))}
+          ${table('ဂြိုဟ်စား',['အတ္တ','ပရ'],pair(mula.rows))}
+          ${table('သက်ရောက်',['အတ္တ','ပရ'],pair(pawatti.rows))}
+          ${table('ကာရက',['ဂြိုဟ်','သက်'],karakaOrder.map(p => [cell(p,p === atthalag.gyoSar ? 'sheet-blue' : p === atthalag.thetYauk ? 'sheet-rose' : ''),cell(PLANETS[p].duration)]))}
+        </div>
+        <p class="sheet-status">
+          <span class="sheet-blue">${PLANETS[atthalag.gyoSar].name}ဂြိုဟ်စား</span>
+          <span class="sheet-rose">${PLANETS[atthalag.thetYauk].name}သက်ရောက် · ${n(input.age)} နှစ်</span>
+        </p>`;
+    }
+
+    function startNewSheetChart() {
+      currentState.result = null;
+      document.getElementById('in-name').value = '';
+      document.getElementById('name-preview').classList.add('hidden');
+      document.getElementById('btn-save-top').classList.add('hidden');
+      document.getElementById('pred-empty').classList.remove('hidden');
+      document.getElementById('pred-content').classList.add('hidden');
+      switchCalcMode('birth');
+      toggleInputForm(true);
+      window.scrollTo(0,0);
+      document.getElementById('in-name').focus();
+    }
+
     function renderPillarCard(title, subtitle, set) {
       const zeyaRow = set.zeya.map((p, idx) => `<div class="zeya-item"><div class="zeya-name">${ZEYA_HOUSES[idx].name}</div><div class="zeya-num">${toMM(p)}</div></div>`).join('');
       const rowsHtml = set.rows.map((r, idx) => {
@@ -2566,6 +2704,9 @@
     function toggleInputForm(show) {
       document.getElementById('calc-form').classList.toggle('hidden', !show);
       document.getElementById('input-summary-bar').classList.toggle('hidden', show);
+      const sheetActive = !show && !!currentState.result;
+      document.getElementById('view-calc').classList.toggle('is-sheet', sheetActive);
+      document.getElementById('charts-container').classList.toggle('hidden', !sheetActive);
     }
 
     function handleCalculate(e) {
@@ -2586,6 +2727,7 @@
       const res = calculateFullChart(input);
       currentState.result = res;
       renderCharts(res);
+      renderCompactSheet(res);
       document.getElementById('charts-container').classList.remove('hidden');
       document.getElementById('btn-save-top').classList.remove('hidden');
       toggleInputForm(false);
@@ -2648,6 +2790,7 @@
       const rec = loadSavedRecords().find(item => item.id === id);
       if (!rec) return;
       const inp = rec.input;
+      switchCalcMode('birth');
       document.getElementById('in-name').value = inp.name;
       document.getElementById('in-date').value = inp.birthDate || '';
       document.getElementById('in-me').value = inp.birthME;
