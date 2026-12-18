@@ -495,18 +495,15 @@
     .reason-toggle[open] .chevron { transform: rotate(180deg); }
     .chevron { transition: transform 0.2s ease; display: inline-block; }
 
-    .reason-list {
-      margin: 8px 0 0 0;
-      padding: 10px 12px 10px 24px;
+    .reason-prose {
+      margin: 8px 0 0;
+      padding: 12px 14px;
       background: #FFFFFF;
       border: 1px solid #DCE3E7;
       border-radius: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
     }
-
-    .reason-list li { font-size: 12.5px; line-height: 1.7; color: #57534E; }
+    .reason-prose p { margin:0; font-size:16px; line-height:1.85; color:#34312D; overflow-wrap:anywhere; }
+    .reason-prose p + p { margin-top:12px; }
 
     .saved-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 14px; }
     .saved-info { flex: 1; min-width: 0; cursor: pointer; }
@@ -1856,9 +1853,9 @@
     }
     function pillClass(val) { return val > 0 ? 'pill-pos' : (val < 0 ? 'pill-neg' : 'pill-neu'); }
 
-    function makePredictionCard(title, badgeText, badgeCls, bodyParagraphs, reasonBullets, reasonTitle = 'ဘာကြောင့်ဒီလိုအဟောရသလဲ') {
+    function makePredictionCard(title, badgeText, badgeCls, bodyParagraphs, reasonParagraphs, reasonTitle = 'ဘာကြောင့် ဒီလိုဟောရသလဲ') {
       const bodyHtml = bodyParagraphs.filter(Boolean).map(p => p.startsWith('<div') ? p : `<p class="pred-para">${p}</p>`).join('');
-      const reasonHtml = reasonBullets.filter(Boolean).map(b => `<li>${b}</li>`).join('');
+      const reasonHtml = reasonParagraphs.filter(Boolean).map(p => `<p>${p}</p>`).join('');
       return `
         <article class="card">
           <div class="pred-card-head">
@@ -1871,7 +1868,7 @@
               <span>${reasonTitle}</span>
               <span class="chevron">▾</span>
             </summary>
-            <ul class="reason-list">${reasonHtml}</ul>
+            <div class="reason-prose">${reasonHtml}</div>
           </details>
         </article>
       `;
@@ -1886,7 +1883,7 @@
         `${PLANETS[birthDay].name}သား/သမီး`,
         mahabote.birthHouse.good ? 'pill-pos' : 'pill-warn',
         [MAHABOTE_READINGS[mahabote.birthHouse.id]],
-        [`မြန်မာမွေးနှစ် ${toMM(res.input.birthME)} ကို ၇ ဖြင့်စားရာ ${toMM(mahabote.rem)} ကြွင်းသဖြင့် မဟာဘုတ်ခွင်တွင် မွေးနံ ${PLANETS[res.birthDay7].name} (${toMM(res.birthDay7)}) သည် <strong>${mahabote.birthHouse.name}ဌာန</strong> (${strengthText(mahabote.birthHouse.weight)}) ၌ ရပ်တည်နေသည်။`]
+        [`မြန်မာမွေးနှစ် ${toMM(res.input.birthME)} ကို ၇ ဖြင့်စားရာ ${toMM(mahabote.rem)} ကြွင်းသဖြင့် မဟာဘုတ်ခွင်တွင် မွေးနံ ${PLANETS[res.birthDay7].name} (${toMM(res.birthDay7)}) သည် <strong>${mahabote.birthHouse.name}ဌာန</strong> (${strengthText(mahabote.birthHouse.weight)}) မှာ ရပ်နေပါတယ်။ အဲဒီနေရာက မွေးနံရပ်တဲ့ဌာန ဖြစ်လို့ ${mahabote.birthHouse.name}ဖွားလို့ သတ်မှတ်ပြီး အဟောဖတ်ထားတာပါ။`]
       ));
 
       if (nameInfo && mahabote.nameMahabote) {
@@ -1899,7 +1896,7 @@
           [
             `နာမည်အရင်း <strong>${nameInfo.firstChar}</strong> (${PLANETS[nameInfo.firstPlanet].name} ${toMM(nameInfo.firstPlanet)}) သည် မဟာဘုတ် <strong>${nm.h1.name}</strong> (${nm.h1.good ? 'ဣဋ္ဌ' : 'အနိဋ္ဌ'}) ၌ ကျသည်။`,
             `နာမည်အဖျား <strong>${nameInfo.lastChar}</strong> (${PLANETS[nameInfo.lastPlanet].name} ${toMM(nameInfo.lastPlanet)}) သည် မဟာဘုတ် <strong>${nm.h2.name}</strong> (${nm.h2.good ? 'ဣဋ္ဌ' : 'အနိဋ္ဌ'}) ၌ ကျသည်။`,
-            `နာမည်အမျိုးအစား — ${nm.typeTitle}`
+            `အရင်းနဲ့ အဖျားရပ်တဲ့ ဌာနနှစ်ခုကို တွဲဖတ်လိုက်ရင် ${nm.typeTitle} ဖြစ်ပါတယ်။ အပေါ်က နာမည်အဟောက အဲဒီနှစ်ဖက်စလုံးကို ချိန်ပြီး ဖတ်ထားတာပါ။`
           ]
         ));
       }
@@ -1922,8 +1919,8 @@
         kmBadge, kmCls, [kmReading],
         [
           `အဋ္ဌလဂ်ခွင်အရ အသက် ${toMM(atthalag.gyoSarStartAge)} မှ ${toMM(atthalag.gyoSarEndAge)} နှစ်အတွင်း <strong>${PLANETS[atthalag.gyoSar].name} (${toMM(atthalag.gyoSar)}) ဂြိုဟ်စား</strong> ဖြစ်သည်။`,
-          `ကာရကအရ <strong>${atthalag.karaka.name}</strong> (${kGood ? 'ကောင်း +' : 'ဆိုး -'}) ဖြစ်သည်။`,
-          `မဟာဘုတ်တွင် ${PLANETS[atthalag.gyoSar].name} သည် <strong>${atthalag.gyoSarMbHouse.name}</strong> ၌ ရပ်တည်သည်။`
+          `ကာရကအရ <strong>${atthalag.karaka.name}</strong> ဖြစ်ပြီး ${kGood ? 'ကောင်းအားဘက်' : 'ဆိုးအားဘက်'} မှာ ရှိပါတယ်။`,
+          `မဟာဘုတ်တွင် ${PLANETS[atthalag.gyoSar].name} သည် <strong>${atthalag.gyoSarMbHouse.name}</strong> ဌာနမှာ ရပ်နေပြီး ${mGood ? 'ကောင်းအားဘက်' : 'ဆိုးအားဘက်'} ရောက်ပါတယ်။ ဒီအဟောမှာ ကာရကဘက်နဲ့ မဟာဘုတ်ဘက်က အားနှစ်ဖက်ကို တွဲကြည့်ထားပါတယ်။`
         ]
       ));
 
@@ -1944,10 +1941,41 @@
       return `<strong>${domainText} (${pName})</strong> — ${baseText} ${flowSentence} ${livingPart}`;
     }
 
+    function describeHouseWeight(house) {
+      if (house.isX) return 'သီးခြားချိန်ထိုးရတဲ့ ဌာန';
+      return strengthText(house.weight);
+    }
+
     function rowReasonBullet(row, label) {
-      const wipNote = row.wipparitFlippedLiving ? ' [ဝိပ္ပရိတ်အရ ပြောင်းပြန်ယူထား]' : '';
-      const extra = row.pair.extraNote ? ` — ${row.pair.extraNote}` : '';
-      return `<strong>${label}</strong>: ${PLANETS[row.attaP].name} (${toMM(row.attaP)}) = ${row.attaHouse.name} (${row.attaHouse.isX ? 'X' : toMM(row.attaHouse.weight)}) + ကပ်ဂြိုဟ် ${PLANETS[row.paraP].name} (${toMM(row.paraP)}) [${row.zeyaHouse.name} ${row.zeyaHouse.isX ? 'X' : toMM(row.zeyaHouse.weight)}] → <strong>${strengthText(row.totalStrength)}</strong> (${row.flowShort}) • <strong>${row.pair.name}</strong> (${row.pair.category}) • ${row.isLiving ? 'သက်ရှိ' : 'သက်မဲ့'}${wipNote}${extra}`;
+      const planet = PLANETS[row.attaP].name;
+      const companion = PLANETS[row.paraP].name;
+      const direction = row.flowType.replace(/။$/, '');
+      const reference = row.isLiving
+        ? 'ဒီအတွဲကို သက်ရှိဘက်က ဖတ်တဲ့အတွက် ပစ္စည်းထက် လူ သို့မဟုတ် သက်ရှိနဲ့ ဆက်စပ်ပုံကို အရင်ကြည့်ထားပါတယ်။'
+        : 'ဒီအတွဲကို သက်မဲ့ဘက်က ဖတ်တဲ့အတွက် လူတစ်ဦးကို တိုက်ရိုက်ရည်ညွှန်းတာထက် ပစ္စည်းနဲ့ ဖြစ်ရပ်ဘက်ကို အရင်ကြည့်ထားပါတယ်။';
+      const reversal = row.wipparitFlippedLiving ? ' ဒီနေရာမှာ ဝိပ္ပရိတ်သင့်လို့ မူလသက်ရှိ၊ သက်မဲ့ သတ်မှတ်ချက်ကို ပြောင်းပြန်ယူထားပါတယ်။' : '';
+      const note = row.pair.extraNote ? ` ထပ်စဉ်းစားထားတဲ့ အချက်ကတော့ ${row.pair.extraNote.replace(/[။]+$/, '')} ဖြစ်ပါတယ်။` : '';
+      return `<strong>${label}</strong> ကို ကြည့်တဲ့အခါ ${planet} (${toMM(row.attaP)}) က အတ္တတိုင်ရဲ့ ${row.attaHouse.name}ဌာန (${describeHouseWeight(row.attaHouse)}) မှာ ရပ်ပါတယ်။ ကပ်ဂြိုဟ် ${companion} (${toMM(row.paraP)}) ကတော့ ဇေယျတိုင်ရဲ့ ${row.zeyaHouse.name}ဌာန (${describeHouseWeight(row.zeyaHouse)}) နဲ့ ဆက်နေပါတယ်။ နှစ်ဖက်ချိန်ထိုးတဲ့အခါ <strong>${strengthText(row.totalStrength)}</strong> ရလို့ «${direction}» လို့ သုံးသပ်ထားတာပါ။ ဂြိုဟ်နှစ်လုံးက ${row.pair.name} (${row.pair.category}) အတွဲဖြစ်ပါတယ်။${reversal} ${reference}${note}`;
+    }
+
+    function explainContradiction(info) {
+      const [first,last] = info.detail.split(/\s*→\s*/);
+      const positions = last ? `နာမည်အရင်းဘက်မှာ ${first.replace(/^နာမည်အရင်း\s*|^အရင်း\s*/,'')} ရှိပြီး၊ အဖျားဘက်မှာ ${last.replace(/^အဖျား\s*/,'')} ရှိပါတယ်။` : `${first.replace(/။$/,'')} လို့ တွေ့ရပါတယ်။`;
+      const adjusted = info.doubledNeg ? ` ဆိုးအားကို တစ်ဆတိုးတွက်တဲ့ စည်းမျဉ်းကြောင့် ${toMM(info.doubledNeg)} အဆင့်အဖြစ် ထည့်ချိန်ထားပါတယ်။` : '';
+      return `${positions} အရင်းနဲ့ အဖျားကို သီးခြားမဆုံးဖြတ်ဘဲ ယှဉ်ဖတ်လိုက်တဲ့အခါ ${info.type.replace(/→/g,'မှ ')} ဖြစ်နေလို့ အဟောထဲမှာ ဒီကွာခြားချက်ကိုပါ ထည့်သုံးသပ်ထားပါတယ်။${adjusted}`;
+    }
+
+    function explainCord(c, favorable) {
+      const name = favorable ? 'ကောင်းကြိုး' : 'ဆိုးကြိုး';
+      const words = c.words.length ? ` ဒီကြိုးနဲ့ ဆက်စပ်ဖတ်တဲ့ အကြောင်းတွေက ${c.words.join('၊ ')} တို့ ဖြစ်ပါတယ်။` : '';
+      const special = c.special ? ` ရိုးရာကြိုးဇယားမှာ ဒီအတွဲကို ${c.special} လို့လည်း ခေါ်ပါတယ်။` : '';
+      return `${c.label} မှာ တွဲနေတဲ့ ဂြိုဟ်နံ ${toMM(c.p1)} နဲ့ ${toMM(c.p2)} ကို ${name} အဖြစ် ယူထားပါတယ်။${words}${special}`;
+    }
+
+    function explainYadayaTrack(it) {
+      const r = it.r;
+      const reversal = r.wipparitFlippedLiving ? ' ဝိပ္ပရိတ်သင့်နေတဲ့အတွက် သက်ရှိ၊ သက်မဲ့ဘက်ကို ပြောင်းပြန်ယူထားပါတယ်။' : '';
+      return `ပဝတ္တိအတ္တတိုင်မှာ ${it.pInfo.name} (${toMM(r.attaP)}) က ${r.attaHouse.name} ဌာနမှာ ရှိပြီး ချိန်ထိုးအားက ${strengthText(r.totalStrength)} ဖြစ်ပါတယ်။ ကပ်ဂြိုဟ် ${PLANETS[r.paraP].name} ကို ကာရကအရ ${it.km.name}၊ ဇေယျနဲ့ ယှဉ်ရင် ${it.km.zeyaEq} လို့ ဖတ်ထားပါတယ်။${reversal} အဲဒီအချက်တွေကြောင့် ရိုးရာယတြာရွေးရာမှာ ${it.trackNote} ဘက်ကို ယူထားတာပါ။`;
     }
 
     function renderSannPredictions(res, isMula) {
@@ -1961,11 +1989,11 @@
         const paras = [], reasons = [];
         if (res.satugumban && isMula) {
           paras.push(`<strong>${res.satugumban.level}</strong> — ${res.satugumban.reading}`);
-          reasons.push(`မွေးနံဂြိုဟ် တည်နေရာ — ${res.satugumban.positions}`);
+          reasons.push(`မွေးနံဂြိုဟ်ရဲ့ နေရာတွေကို တိုင်လေးမျိုးမှာ ယှဉ်ကြည့်ထားပါတယ်။ ${res.satugumban.positions.split(' • ').map(position => position.replace(/\(([^)]+)\)/, 'မှာ $1 ဌာန')).join('၊ ')} ဆိုပြီး နိစ်ဌာနတွေမှာ ရပ်နေလို့ ဒီစည်းမျဉ်းနဲ့ ကိုက်ပါတယ်။`);
         }
         if (set.wipparit) {
           paras.push(`မွေးနံဂြိုဟ်သည် <strong>${set.wipparit === 'pya' ? 'ပြခွင်' : 'တိက္ခနိစ်'}</strong> ဌာန၌ ရပ်တည်နေသဖြင့် ဤတိုင်တွင် <strong>ဝိပ္ပရိတ်</strong> ဖြစ်နေသည်။ ထို့ကြောင့် အဟောနှင့် ယတြာများတွင် သက်ရှိ⇄သက်မဲ့ နှင့် ဓာတ်လေးပါး (မီး⇄ရေ၊ မြေ⇄လေ) ကို ပြောင်းပြန်ယူ၍ ချိန်ထိုးဟောပြောထားပါသည်။`);
-          reasons.push('ဝိပ္ပရိတ်စည်းမျဉ်း — ဂဏန်းနှင့် အကောင်း/အဆိုးအား မပြောင်းလဲဘဲ သက်ရှိ⇄သက်မဲ့ နှင့် ဓာတ်လေးပါးကိုသာ ပြောင်းပြန်ယူသည်။');
+          reasons.push('ဝိပ္ပရိတ်သင့်တဲ့အခါ တိုင်ဂဏန်းနဲ့ ကောင်းအား၊ ဆိုးအားကို မပြောင်းပါဘူး။ သက်ရှိနဲ့ သက်မဲ့ဘက်ကိုသာ အပြန်ယူပြီး ဓာတ်ကိုလည်း မီးနဲ့ ရေ၊ မြေနဲ့ လေ အပြန်အလှန် ယူဖတ်ထားပါတယ်။');
         }
         cards.push(makePredictionCard(res.satugumban && isMula ? 'အထူးသတိပြုဖွယ် (စတုဂုမ္ဘာန်နိစ် / ဝိပ္ပရိတ်)' : 'ဝိပ္ပရိတ် အထူးချိန်ထိုးချက်', 'အထူးသတိပြု', 'pill-neg', paras, reasons));
       }
@@ -2009,13 +2037,13 @@
         const htanaContra = set.contradictions.find(c => c.type.includes('ဌာနဆန့်ကျင်ဘက်'));
         if (htanaContra) {
           healthParas.push(`<strong>${htanaContra.type}</strong> — ${htanaContra.effect}`);
-          healthReasons.push(`${htanaContra.type}: ${htanaContra.detail}${htanaContra.doubledNeg ? ` (ဆိုးအား တစ်ဆတိုးစည်းမျဉ်းအရ ${toMM(htanaContra.doubledNeg)} အဆင့် အလေးထားရန်)` : ''}`);
+          healthReasons.push(explainContradiction(htanaContra));
         }
 
         if (rLast && rLast.totalStrength <= -2) {
           const activeSpecials = set.badCords.filter(c => c.special && c.toStrength < 0);
           if (activeSpecials.length > 0) {
-            const dirLabel = set.nameCordDirection === 'taing_san' ? 'တိုင်ဆန် (နိစ်→ပြ ဦးစားပေး)' : (set.nameCordDirection === 'taing_pyan' ? 'တိုင်ပြန်ဦးစောက် (ပြ→နိစ် ဦးစားပေး)' : '');
+            const dirLabel = set.nameCordDirection === 'taing_san' ? 'တိုင်ဆန် (နိစ်မှ ပြသို့ ဦးစားပေး)' : (set.nameCordDirection === 'taing_pyan' ? 'တိုင်ပြန်ဦးစောက် (ပြမှ နိစ်သို့ ဦးစားပေး)' : '');
             const names = activeSpecials.map(c => `${c.special} (${toMM(c.p1)}၊${toMM(c.p2)})`).join('၊ ');
             healthParas.push(`<strong>${isMula ? 'ရောဂါကြိုး သတိပေးချက်' : 'ပြင်ပဥပဒ်ကြိုး သတိပေးချက်'}</strong> — နာမည်အဖျား ဆိုးအားရှိနေသဖြင့် ${names} တို့နှင့် ဆက်စပ်သော ${isMula ? 'ကျန်းမာရေးဝေဒနာများ' : 'မတော်တဆဘေးဥပဒ်များ'} မဖြစ်ပွားစေရန် ကြိုတင်ဂရုစိုက်သင့်သည်။`);
             healthReasons.push(`တန်းစီး (${PLANETS[set.atta[2]].name} ${toMM(set.atta[2])}) ဆိုးကြိုးဇယားနှင့် ချိန်ထိုးရာ ${dirLabel} အရ ဆိုးအားတိုက်ဆိုင်နေသော ကြိုးများကို ထုတ်နုတ်ထားသည်။`);
@@ -2039,7 +2067,7 @@
         bizReasons.push(rowReasonBullet(r, t.label));
       }
       const katContra = set.contradictions.find(c => c.type.includes('ကပ်ဂြိုဟ်ဆန့်ကျင်ဘက်'));
-      if (katContra) { bizParas.push(`<strong>${katContra.type}</strong> — ${katContra.effect}`); bizReasons.push(`${katContra.type}: ${katContra.detail}`); }
+      if (katContra) { bizParas.push(`<strong>${katContra.type}</strong> — ${katContra.effect}`); bizReasons.push(explainContradiction(katContra)); }
       cards.push(makePredictionCard(isMula ? 'အတွင်းစီးပွားရေးနှင့် အိမ်တွင်းဥစ္စာ' : 'လက်ရှိအလုပ်အကိုင်၊ ဝင်ငွေနှင့် ပညာရေး', bizSum >= 4 ? 'တိုးတက်ကောင်းမွန်' : (bizSum <= -4 ? 'သတိထားရန်' : 'အတက်အကျရှိ'), bizSum >= 4 ? 'pill-pos' : (bizSum <= -4 ? 'pill-neg' : 'pill-warn'), bizParas, bizReasons));
 
       const relParas = [], relReasons = [];
@@ -2075,7 +2103,7 @@
           relReasons.push(rowReasonBullet(rYoya, 'ရိုးရာ (စနေ)'));
         }
         const mrContra = set.contradictions.find(c => c.type.includes('မိတ်ရန်ဆန့်ကျင်ဘက်'));
-        if (mrContra) { relParas.push(`<strong>${mrContra.type}</strong> — ${mrContra.effect}`); relReasons.push(`${mrContra.type}: ${mrContra.detail}`); }
+        if (mrContra) { relParas.push(`<strong>${mrContra.type}</strong> — ${mrContra.effect}`); relReasons.push(explainContradiction(mrContra)); }
         cards.push(makePredictionCard(isMarried ? 'အတွင်းအိမ်ထောင်ရေးနှင့် မိသားစု' : 'မိသားစု၊ ဆွေမျိုးနှင့် အိမ်တွင်းရေး', '', 'pill-neu', relParas, relReasons));
       } else {
         // Lesson 11: ခရီး (၄) မျိုး ဟောနည်း
@@ -2084,7 +2112,7 @@
           const mode = elementToTravel(rTravel.effectiveElement);
           const houseTravel = TRAVEL_HOUSE_TYPES[rTravel.houseIdx];
           relParas.push(`<strong>သောကြာခရီး</strong> — ${rTravel.isLiving ? `ခရီးယာယီရှိမည်ဖြစ်ပြီး <strong>${houseTravel}</strong> ဖြစ်တတ်သည်။` : PLANET_HOUSE_READINGS[6][rTravel.houseIdx]} ကပ်ဂြိုဟ်ဓာတ်အရ <strong>${mode}</strong> နှင့် ပိုမိုဆက်စပ်နေတတ်သည်။`);
-          relReasons.push(`${rowReasonBullet(rTravel, 'သောကြာခရီး')} • ${houseTravel} • ${elementToMM(rTravel.effectiveElement)} → ${mode}`);
+          relReasons.push(`${rowReasonBullet(rTravel, 'သောကြာခရီး')} ခရီးအမျိုးအစား သတ်မှတ်ရာမှာ ${houseTravel} ဆိုတဲ့ ဌာနသဘောနဲ့ ${elementToMM(rTravel.effectiveElement)} ကို တွဲကြည့်ထားပါတယ်။ ဒါကြောင့် ${mode} လို့ ဖတ်ထားပါတယ်။`);
         }
         const rBirthRow = set.rows.find(r => r.attaP === res.birthDay7);
         const rName1 = nameInfo ? set.rows.find(r => r.attaP === nameInfo.firstPlanet7) : null;
@@ -2099,10 +2127,10 @@
         if (rName1) {
           if (rName1.pair.category.includes('မိတ်')) {
             relParas.push('<strong>မိတ်ခရီး</strong> — နာမည်ကို မိတ်ဂြိုဟ်ကပ်နေသဖြင့် မိတ်ဆွေဖိတ်ခေါ်မှု၊ အလည်အပတ် သို့မဟုတ် မိတ်ဖက်အလုပ်ကိစ္စဖြင့် ခရီးသွားရတတ်သည်။');
-            relReasons.push(`မိတ်ခရီး: နာမည်အရင်းအတွဲ ${rName1.pair.name} (${rName1.pair.category})`);
+            relReasons.push(`နာမည်အရင်းဘက်မှာ ${rName1.pair.name} (${rName1.pair.category}) အတွဲတွေ့ရလို့ မိတ်ခရီးဘက်က ဖတ်ထားပါတယ်။`);
           } else if (rName1.pair.category.includes('ရန်')) {
             relParas.push('<strong>ရန်ခရီး</strong> — နာမည်ကို ရန်ဂြိုဟ်ကပ်နေသဖြင့် ပြဿနာဖြေရှင်းရန် သို့မဟုတ် အတိုက်အခံကြောင့် နေရာရွှေ့ပြောင်းသွားလာရတတ်သည်။');
-            relReasons.push(`ရန်ခရီး: နာမည်အရင်းအတွဲ ${rName1.pair.name} (${rName1.pair.category})`);
+            relReasons.push(`နာမည်အရင်းဘက်မှာ ${rName1.pair.name} (${rName1.pair.category}) အတွဲတွေ့ရလို့ ရန်ခရီးဘက်က ဖတ်ထားပါတယ်။`);
           }
         }
 
@@ -2149,7 +2177,7 @@
                 childDesc += ' အင်္ဂါ (၃) ပါး ကိုက်ညီနေသဖြင့် အမြွှာပူးဖွားမြင်နိုင်ခြေလည်း ရှိတတ်သည်။';
               }
               relParas.push(`<strong>သန္ဓေသားဖွားကံ (ဗုဒ္ဓဟူး)</strong> — ${childDesc}`);
-              relReasons.push(`${rowReasonBullet(rBud, 'သားသမီး (ဗုဒ္ဓဟူး)')} • ${isHuman ? 'လူဂြိုဟ်' : 'တိရစ္ဆာန်ဂြိုဟ်'}`);
+              relReasons.push(`${rowReasonBullet(rBud, 'သားသမီး (ဗုဒ္ဓဟူး)')} သက်ရှိအုပ်စုကို ထပ်ခွဲကြည့်တဲ့အခါ ${isHuman ? 'လူဂြိုဟ်' : 'တိရစ္ဆာန်ဂြိုဟ်'} အဖြစ် ယူထားပါတယ်။`);
             }
           } else {
             const rSatP = set.rows.find(r => r.attaP === 0);
@@ -2159,7 +2187,7 @@
             }
           }
           const mrContra = set.contradictions.find(c => c.type.includes('မိတ်ရန်ဆန့်ကျင်ဘက်'));
-          if (mrContra) { relParas.push(`<strong>${mrContra.type}</strong> — ${mrContra.effect}`); relReasons.push(`${mrContra.type}: ${mrContra.detail}`); }
+          if (mrContra) { relParas.push(`<strong>${mrContra.type}</strong> — ${mrContra.effect}`); relReasons.push(explainContradiction(mrContra)); }
         }
         cards.push(makePredictionCard(isMarried ? 'ခရီးသွားလာရေးနှင့် လူမှုဆက်ဆံရေး' : 'ခရီးသွားလာရေးနှင့် အချစ်ရေး', rTravel && rTravel.totalStrength >= 2 ? 'ခရီးကောင်း' : (rTravel && rTravel.totalStrength <= -2 ? 'ခရီးသတိပြု' : 'ပုံမှန်'), rTravel && rTravel.totalStrength >= 2 ? 'pill-pos' : (rTravel && rTravel.totalStrength <= -2 ? 'pill-neg' : 'pill-neu'), relParas, relReasons));
       }
@@ -2174,8 +2202,8 @@
           `<strong>သတိပြုရမည့် အရာများ (ဆိုးကြိုး ၄ ချောင်း)</strong> — ${badItems.join(' / ')} စသည်တို့နှင့် ဆက်စပ်သော ပျက်စီးဆုံးရှုံးမှု၊ ကုန်ကျမှု သို့မဟုတ် ကျန်းမာရေး/မတော်တဆ အနှောင့်အယှက်များကို ကြိုတင်သတိထား ရှောင်ကြဉ်သင့်သည်။`
         ],
         [
-          ...set.goodCords.map(c => `ကောင်းကြိုး (${c.label}) → (${toMM(c.p1)}၊ ${toMM(c.p2)}): ${c.words.join('၊ ')}`),
-          ...set.badCords.map(c => `ဆိုးကြိုး (${c.label}) → (${toMM(c.p1)}၊ ${toMM(c.p2)}): ${c.words.join('၊ ')}${c.special ? ` [${c.special}]` : ''}`)
+          ...set.goodCords.map(c => explainCord(c, true)),
+          ...set.badCords.map(c => explainCord(c, false))
         ]
       ));
 
@@ -2256,9 +2284,9 @@
           paras.push('<strong>သက်တမ်းနှင့် မှတ်ချက်</strong> — သဘာဝယတြာသည် <strong>၃ လ</strong> အားကောင်းသဖြင့် ၃ လတစ်ကြိမ် ပြန်လည်ပြုလုပ်သင့်သည်။ ကျန်းမာရေးပြဿနာရှိပါက ဆရာဝန်နှင့် စနစ်တကျ ဆေးဝါးကုသမှုကို အမြဲဦးစားပေး ခံယူရင်း ကံအထောက်အပံ့အဖြစ် တွဲဖက်ပြုလုပ်ပါ။');
 
           const reasons = [
-            `${item.pillarName}တွင် နာမည်${item.part} <strong>${item.ch} (${pInfo.name} ${toMM(r.attaP)})</strong> သည် <strong>${r.attaHouse.name}</strong> + ကပ်ဂြိုဟ် <strong>${PLANETS[r.paraP].name} (${toMM(r.paraP)} — ${r.zeyaHouse.name})</strong> → <strong>${strengthText(r.totalStrength)}</strong> ဖြစ်၍ သဘာဝယတြာ (၁၃) ချက်နှင့် ကိုက်ညီသည်။`,
-            `ကပ်ဂြိုဟ် ${PLANETS[r.paraP].name} (${toMM(r.paraP)}) ၏ မူလဓာတ် = ${elementToMM(r.rawElement)}${item.set.wipparit ? ` → <strong>ဝိပ္ပရိတ်ဖြစ်နေသဖြင့် ${elMM}</strong> သို့ ပြောင်းပြန်ယူထားသည်` : ''}။`,
-            `အတွဲ <strong>${r.pair.name}</strong> (${r.pair.category}) → ${r.isLiving ? 'သက်ရှိ' : 'သက်မဲ့'}${r.wipparitFlippedLiving ? ' [ဝိပ္ပရိတ်အရ ပြောင်းပြန်ယူထား]' : ''}။`
+            `${item.pillarName}မှာ နာမည်${item.part} <strong>${item.ch}</strong> ကို ကိုယ်စားပြုတဲ့ ${pInfo.name} (${toMM(r.attaP)}) က ${r.attaHouse.name} ဌာနမှာ ရပ်နေပါတယ်။ ဇေယျတိုင်ရဲ့ ${r.zeyaHouse.name} ဌာနနဲ့ ဆက်တဲ့ ကပ်ဂြိုဟ် ${PLANETS[r.paraP].name} (${toMM(r.paraP)}) ကို တွဲချိန်တဲ့အခါ <strong>${strengthText(r.totalStrength)}</strong> ရပါတယ်။ ဒီတိုက်ဆိုင်မှုက ရိုးရာသဘာဝယတြာ စည်းမျဉ်း (၁၃) ချက်ထဲက တစ်ချက်နဲ့ ကိုက်ညီပါတယ်။`,
+            `ကပ်ဂြိုဟ် ${PLANETS[r.paraP].name} (${toMM(r.paraP)}) ရဲ့ မူလဓာတ်က ${elementToMM(r.rawElement)} ဖြစ်ပါတယ်။${item.set.wipparit ? ` ဝိပ္ပရိတ်သင့်လို့ ယတြာကို ရွေးတဲ့အခါ <strong>${elMM}</strong> ဘက်ကို အပြန်ယူထားပါတယ်။` : ' ဝိပ္ပရိတ်မသင့်တဲ့အတွက် ဒီဓာတ်အတိုင်း ယူထားပါတယ်။'}`,
+            `ဒီဂြိုဟ်နှစ်လုံးကို <strong>${r.pair.name}</strong> (${r.pair.category}) အတွဲအဖြစ် ခွဲပြီး ${r.isLiving ? 'သက်ရှိ' : 'သက်မဲ့'} ဘက်က ယူထားပါတယ်။${r.wipparitFlippedLiving ? ' ဝိပ္ပရိတ်ကြောင့် မူလသတ်မှတ်ချက်ကို ပြောင်းပြန်ယူထားတာပါ။' : ''}`
           ];
 
           cards.push(makePredictionCard(
@@ -2316,8 +2344,8 @@
           }
 
           const reasons = [
-            `${item.tag}အတ္တတိုင်တွင် ${item.label} သည် <strong>${r.attaHouse.name}</strong> + ကပ်ဂြိုဟ် <strong>${PLANETS[r.paraP].name} (${toMM(r.paraP)} — ${r.zeyaHouse.name})</strong> → <strong>${strengthText(r.totalStrength)}</strong> ဖြစ်၍ ယေဘုယျယတြာထိုက်သည်။`,
-            `အတွဲ <strong>${r.pair.name}</strong> (${r.pair.category}) → ${r.isLiving ? `သက်ရှိ (${r.livingMeta.label})` : 'သက်မဲ့'}${r.wipparitFlippedLiving ? ' [ဝိပ္ပရိတ်အရ ပြောင်းပြန်ယူထား]' : ''}။`,
+            `${item.tag}အတ္တတိုင်မှာ ${item.label} က ${r.attaHouse.name} ဌာနမှာ ရပ်ပါတယ်။ ကပ်ဂြိုဟ် ${PLANETS[r.paraP].name} (${toMM(r.paraP)}) ရဲ့ ဇေယျဌာနက ${r.zeyaHouse.name} ဖြစ်ပြီး နှစ်ဖက်ကို ချိန်ထိုးလိုက်တဲ့အခါ <strong>${strengthText(r.totalStrength)}</strong> ရပါတယ်။ ဒါကြောင့် ရိုးရာသုံးသပ်နည်းအရ ယေဘုယျယတြာ အမျိုးအစားထဲမှာ ထည့်ထားပါတယ်။`,
+            `ဂြိုဟ်နှစ်လုံးက <strong>${r.pair.name}</strong> (${r.pair.category}) အတွဲ ဖြစ်ပါတယ်။${r.wipparitFlippedLiving ? ' ဝိပ္ပရိတ်ကြောင့် သက်ရှိ၊ သက်မဲ့ကို အပြန်ယူထားပါတယ်။' : ''} နောက်ဆုံးရတဲ့ သဘောက ${r.isLiving ? `သက်ရှိ (${r.livingMeta.label})` : 'သက်မဲ့'} ဖြစ်လို့ အဲဒီဘက်နဲ့ သက်ဆိုင်တဲ့ ရိုးရာယတြာအမျိုးအစားကို ရွေးထားတာပါ။`,
             `ယေဘုယျယတြာသည် တစ်ကြိမ်ပြုလုပ်လျှင် <strong>၆ လ</strong> အားကောင်းသဖြင့် ၆ လတစ်ကြိမ် ပြုလုပ်နိုင်သည်။`
           ];
 
@@ -2387,11 +2415,11 @@
         }
         for (const it of specialBad.slice(0, 3)) {
           spParas.push(`<strong>[ဆိုးအား ခြေဖျောက်] ${it.pInfo.name} (${it.km.name}${it.km.star ? ' ★' : ''})</strong> — ${it.pInfo.name}နေ့ <strong>${it.r.attaHouse.yadayaTime}</strong> (${it.r.attaHouse.name}အချိန်) တွင် ${it.instruction}`);
-          spReasons.push(`ပဝတ္တိ ${it.pInfo.name} (${toMM(it.r.attaP)}) = ${it.r.attaHouse.name} (${strengthText(it.r.totalStrength)}) + ကပ်ဂြိုဟ် ${PLANETS[it.r.paraP].name} (${it.km.name} • ${it.km.zeyaEq}) → ${it.trackNote}${it.r.wipparitFlippedLiving ? ' [ဝိပ္ပရိတ်အရ ပြောင်းပြန်ယူထား]' : ''}။`);
+          spReasons.push(explainYadayaTrack(it));
         }
         for (const it of specialGood.slice(0, 3)) {
           spParas.push(`<strong>[ကောင်းကံ မြှင့်တင်] ${it.pInfo.name} (${it.km.name}${it.km.star ? ' ★' : ''})</strong> — ${it.pInfo.name}နေ့ <strong>${it.r.attaHouse.yadayaTime}</strong> (${it.r.attaHouse.name}အချိန်) တွင် ${it.instruction}`);
-          spReasons.push(`ပဝတ္တိ ${it.pInfo.name} (${toMM(it.r.attaP)}) = ${it.r.attaHouse.name} (${strengthText(it.r.totalStrength)}) + ကပ်ဂြိုဟ် ${PLANETS[it.r.paraP].name} (${it.km.name} • ${it.km.zeyaEq}) → ${it.trackNote}။`);
+          spReasons.push(explainYadayaTrack(it));
         }
         spReasons.push('အင်္ဂါ (၅) ပါး ပြည့်စုံစွာ စီရင်သော အထူးဓာတ်ယတြာသည် ၆ လ အားကောင်းသည်။');
 
@@ -2934,7 +2962,7 @@
         ],
         [
           `ရှေးပညာရှင် လင်္ကာ (${v.verse}) တွင် ရှေ့ဂဏန်း (${toMM(day)}) သည် ပျောက်သော/မေးသောနေ့ဖြစ်ပြီး နောက်ဂဏန်း (၂) လုံးက အရပ်မျက်နှာကို ညွှန်ပြသည်။`,
-          `ပါဠိအနက် — ${v.pali}။`
+          `အရပ်မျက်နှာရဲ့ ပါဠိအနက်ကို ဒီလင်္ကာနဲ့ ဆက်ဖတ်ရင် «${v.pali}» ဖြစ်ပါတယ်။`
         ],
         'လင်္ကာနှင့် ပါဠိအနက် သုံးသပ်ချက်'
       );
@@ -3002,7 +3030,7 @@
         `<strong>၄။ ပြန်ရမည် / မရမည်</strong> — ${recovery}`
       ];
       const reasons = [
-        `အခါတိုင် — ${PLANETS[input.weekday].name}နေ့ ${res.akhaInfo.slotLabel} = ${PLANETS[res.thetYauk].name} (${toMM(res.thetYauk)}) အခါ → လဂ်ခွင် ${PLANETS[res.lagna].name} → လွန်းခွင် ${PLANETS[res.lunKwin].name} (တန်းစီး)။`,
+        `မေးတဲ့အချိန်က ${PLANETS[input.weekday].name}နေ့ ${res.akhaInfo.slotLabel} ဖြစ်လို့ ${PLANETS[res.thetYauk].name} (${toMM(res.thetYauk)}) အခါကို အရင်ယူထားပါတယ်။ အဲဒီကနေ လဂ်ခွင်မှာ ${PLANETS[res.lagna].name} နဲ့ လွန်းခွင်တန်းစီးမှာ ${PLANETS[res.lunKwin].name} ရပါတယ်။`,
         `ပိုင်ရှင်အရင်းလုံး ${res.nameInfo ? `${res.nameInfo.firstChar} (${toMM(res.nameInfo.firstPlanet7)})` : ''} ဖြင့် ပရတိုင်ခွင်လွှဲထူထားသည်။`,
         ...details.map(d => rowReasonBullet(d.row, `ပစ္စည်းနံ ${d.ch}`))
       ];
