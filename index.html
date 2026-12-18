@@ -593,6 +593,7 @@
     }
     .kakkin-box summary::-webkit-details-marker { display: none; }
     .kakkin-body { padding: 0 14px 14px 14px; border-top: 1px solid var(--border); }
+    #kakkin-output { scroll-margin-top: 12px; scroll-margin-bottom: calc(100px + env(safe-area-inset-bottom)); }
     .verse-banner {
       padding: 12px 14px; border-radius: var(--radius-sm);
       background: #FFFFFF; border-left: 3px solid var(--accent);
@@ -1471,10 +1472,10 @@
       return result;
     }
 
-    function parseBurmeseName(rawName) {
+    function parseBurmeseName(rawName, stripHonorifics = true) {
       let cleaned = (rawName || '').trim().replace(/\s+/g, '');
       if (!cleaned) return null;
-      for (const prefix of HONORIFICS) {
+      for (const prefix of (stripHonorifics ? HONORIFICS : [])) {
         if (cleaned.startsWith(prefix) && cleaned.length > prefix.length) {
           const rest = cleaned.slice(prefix.length);
           if (extractSyllableInitials(rest).length >= 1) {
@@ -2532,10 +2533,10 @@
                 </select>
               </div>
               <div style="display:flex;align-items:flex-end;">
-                <button type="button" class="btn-primary" style="padding:10px;" onclick="updateKakkinOutput()">တွက်မည်</button>
+                <button type="button" class="btn-primary" style="padding:10px;" onclick="updateKakkinOutput(true)">တွက်မည်</button>
               </div>
             </div>
-            <div id="kakkin-output" class="sec-sub" style="line-height:1.65;"></div>
+            <div id="kakkin-output" class="sec-sub" role="status" aria-live="polite" style="line-height:1.65;"></div>
           </div>
         </details>
       `);
@@ -2917,7 +2918,7 @@
 
     // ==================== LESSON 10: KAKKIN / DAT-NAM-TU CALCULATOR ====================
     function computeKakkinGuide(targetStr, intent, res) {
-      const parsed = parseBurmeseName(targetStr);
+      const parsed = parseBurmeseName(targetStr, !intent.endsWith('_place'));
       if (!parsed || !res) return null;
       const isPull = intent.startsWith('pull');
       const a = parsed.firstPlanet, b = parsed.lastPlanet;
@@ -2930,7 +2931,7 @@
       const targetKarakaIdx = intent === 'pull_person' ? 1 : (intent === 'push_person' ? 3 : 5); // သာမိ / ကမ္မ / အပါဒါန
       const karakaBaseDay = res.karakaBaseDay !== undefined ? res.karakaBaseDay : res.birthDay;
       const matchedRow = res.pawatti.rows.find(r => getKarakaIdxForPlanet(karakaBaseDay, r.paraP) === targetKarakaIdx);
-      const treeName = matchedRow ? PLANET_TREE[matchedRow.attaP] : 'သက်ဆိုင်ရာ ကာရကသစ်ပင်';
+      const treeName = (matchedRow && PLANET_TREE[matchedRow.attaP]) || 'သက်ဆိုင်ရာ ကာရကသစ်ပင်';
       const dayAndTime = matchedRow ? `${PLANETS[matchedRow.attaP].name}နေ့ ${matchedRow.attaHouse.yadayaTime} (${matchedRow.attaHouse.name}အချိန်)` : '';
       const topAction = matchedRow ? elementToKakkinAction(matchedRow.effectiveElement) : 'ကပ်ဂြိုဟ်ဓာတ်အလိုက် ဆောင်ရွက်ပါ';
       return {
@@ -2940,14 +2941,24 @@
       };
     }
 
-    function updateKakkinOutput() {
+    function updateKakkinOutput(reveal = false) {
       const el = document.getElementById('kakkin-output');
-      if (!el || !activeResult) return;
-      const val = (document.getElementById('kakkin-target').value || '').trim();
-      const intent = document.getElementById('kakkin-intent').value;
-      if (!val) { el.innerHTML = 'မြို့ရွာ သို့မဟုတ် လူအမည် ရိုက်ထည့်၍ တွက်ချက်နိုင်ပါသည်။'; return; }
-      const g = computeKakkinGuide(val, intent, activeResult);
-      if (!g) { el.innerHTML = 'မြန်မာအက္ခရာဖြင့် မှန်ကန်စွာ ရိုက်ထည့်ပါ။'; return; }
+      const target = document.getElementById('kakkin-target');
+      const purpose = document.getElementById('kakkin-intent');
+      if (!el || !target || !purpose) return;
+
+      function showMessage(message) {
+        el.textContent = message;
+        if (reveal) el.scrollIntoView({ block: 'start' });
+      }
+
+      const res = currentState.result;
+      if (!res) { showMessage('ဇာတာကို အရင်တွက်ပြီးမှ ဒီနေရာမှာ ပြန်တွက်ပါ။'); return; }
+      const val = target.value.trim();
+      if (!val) { showMessage('မြို့ရွာ သို့မဟုတ် လူအမည် ရိုက်ထည့်ပါ။'); return; }
+      const g = computeKakkinGuide(val, purpose.value, res);
+      if (!g) { showMessage('မြို့ရွာ သို့မဟုတ် လူအမည်ကို မြန်မာအက္ခရာဖြင့် ရိုက်ထည့်ပါ။'); return; }
+
       el.innerHTML = `
         <div style="padding:10px 12px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);">
           <div><strong>စနစ်</strong> — ${g.systemName} • အမည်နံ (${toMM(g.parsed.firstPlanet)}၊ ${toMM(g.parsed.lastPlanet)})</div>
@@ -2957,6 +2968,7 @@
           <div><strong>အပေါ်မှ ဓာတ်ဆောင်ရွက်ပုံ</strong> — <strong>${g.topAction}</strong>။</div>
         </div>
       `;
+      if (reveal) el.scrollIntoView({ block: 'start' });
     }
 
     // ==================== LESSON 11: 16 AKHA ENGINE (UNKNOWN DOB & STOLEN ITEM) ====================
