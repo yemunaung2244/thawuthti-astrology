@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FFFFFF" />
   <title>သာဝတ္ထိဆန်းဗေဒင်</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2244%22%20height%3D%2244%22%20rx%3D%2211%22%20fill%3D%22%23fff%22%20stroke%3D%22%23763222%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M18%2010v28m12-28v28M9%2021h30M9%2031h30%22%20fill%3D%22none%22%20stroke%3D%22%23763222%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22m24%2011%203%205-3%204-3-4z%22%20fill%3D%22%23A36727%22%2F%3E%3Ccircle%20cx%3D%2213.5%22%20cy%3D%2226%22%20r%3D%221.65%22%20fill%3D%22%23763222%22%2F%3E%3Ccircle%20cx%3D%2234.5%22%20cy%3D%2226%22%20r%3D%221.65%22%20fill%3D%22%23763222%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2235%22%20r%3D%221.65%22%20fill%3D%22%23763222%22%2F%3E%3C%2Fsvg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -571,7 +572,7 @@
     .empty-box { text-align: center; padding: 28px 18px; color: var(--ink-muted); font-size: 14px; }
   
     .mode-bar {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
       padding: 4px; background: #FFFFFF; border-radius: var(--radius-md);
       border: 1px solid var(--border);
     }
@@ -673,7 +674,7 @@
   <div class="app-shell">
     <header class="top-header">
       <div class="brand">
-        <div class="brand-badge">ဆန်း</div>
+        <div class="brand-badge" style="box-shadow:none;"><svg aria-hidden="true" width="34" height="34" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="11" fill="#fff" stroke="#763222" stroke-width="2"/><path d="M18 10v28m12-28v28M9 21h30M9 31h30" fill="none" stroke="#763222" stroke-linecap="round" stroke-width="2"/><path d="m24 11 3 5-3 4-3-4z" fill="#A36727"/><circle cx="13.5" cy="26" r="1.65" fill="#763222"/><circle cx="34.5" cy="26" r="1.65" fill="#763222"/><circle cx="24" cy="35" r="1.65" fill="#763222"/></svg></div>
         <h1 class="brand-title">သာဝတ္ထိဆန်းဗေဒင်</h1>
       </div>
       <button id="btn-save-top" type="button" onclick="saveCurrentChart()" class="btn-save-top hidden">
@@ -688,7 +689,6 @@
       <section id="view-calc" class="stack">
         <div class="mode-bar" role="tablist">
           <button type="button" id="mode-birth" class="mode-btn active" onclick="switchCalcMode('birth')">ဇာတာတွက်</button>
-          <button type="button" id="mode-akha" class="mode-btn" onclick="switchCalcMode('akha')">မွေးနှစ်မသိ</button>
           <button type="button" id="mode-lost" class="mode-btn" onclick="switchCalcMode('lost')">ပစ္စည်းပျောက်</button>
         </div>
 
@@ -802,64 +802,7 @@
         </div>
         </div>
 
-        <!-- MODE 2: မွေးသက္ကရာဇ်မသိသူ (အခါ ၁၆ ပါး) -->
-        <div id="mode-panel-akha" class="stack hidden">
-          <form id="akha-form" class="card stack" onsubmit="handleAkhaCalculate(event)">
-            <div>
-              <label class="field-label" for="akha-name">အမည်</label>
-              <input id="akha-name" type="text" class="input-field" placeholder="ဥပမာ - ကိုသက်နိုင်" autocomplete="off" required />
-            </div>
-            <div class="grid-2">
-              <div>
-                <label class="field-label">ကျား / မ</label>
-                <div class="seg-group">
-                  <button type="button" id="akha-gender-m" class="seg-btn active" onclick="setAkhaGender('male')">ကျား</button>
-                  <button type="button" id="akha-gender-f" class="seg-btn" onclick="setAkhaGender('female')">မ</button>
-                </div>
-              </div>
-              <div>
-                <label class="field-label">အိမ်ထောင်ရေး</label>
-                <div class="seg-group">
-                  <button type="button" id="akha-marital-s" class="seg-btn active" onclick="setAkhaMarital('single')">လူပျို/အပျို</button>
-                  <button type="button" id="akha-marital-m" class="seg-btn" onclick="setAkhaMarital('married')">အိမ်ထောင်ရှိ</button>
-                </div>
-              </div>
-            </div>
-            <div class="grid-2">
-              <div>
-                <label class="field-label" for="akha-weekday">မေးမြန်းသည့်နေ့</label>
-                <select id="akha-weekday" class="input-field">
-                  <option value="1">တနင်္ဂနွေ (၁)</option>
-                  <option value="2">တနင်္လာ (၂)</option>
-                  <option value="3">အင်္ဂါ (၃)</option>
-                  <option value="4">ဗုဒ္ဓဟူး (၄)</option>
-                  <option value="5">ကြာသပတေး (၅)</option>
-                  <option value="6">သောကြာ (၆)</option>
-                  <option value="0">စနေ (၀)</option>
-                </select>
-              </div>
-              <div>
-                <label class="field-label" for="akha-time">မေးမြန်းချိန်</label>
-                <input id="akha-time" type="time" class="input-field" value="10:00" required />
-              </div>
-            </div>
-            <div>
-              <label class="field-label" for="akha-koza">ကောဇာနှစ်</label>
-              <input id="akha-koza" type="number" inputmode="numeric" class="input-field" value="1388" min="1300" max="1450" required />
-            </div>
-            <button type="submit" class="btn-primary">အခါတိုင်တွက်မည်</button>
-          </form>
-          <div id="akha-charts-container" class="stack hidden">
-            <button type="button" onclick="switchMainTab('pred')" class="btn-primary btn-cta-split">
-              <span>အခါအဟောနှင့် ယတြာများ ဖတ်ရှုမည်</span>
-              <span style="font-size:18px;line-height:1;">→</span>
-            </button>
-            <div id="akha-overview" class="card"></div>
-            <div id="akha-pawatti" class="card"></div>
-          </div>
-        </div>
-
-        <!-- MODE 3: ပစ္စည်းပျောက်ဟောနည်း -->
+        <!-- MODE 2: ပစ္စည်းပျောက်ဟောနည်း -->
         <div id="mode-panel-lost" class="stack hidden">
           <div class="card stack">
             <div>
@@ -2953,72 +2896,17 @@
       };
     }
 
-    let akhaGender = 'male', akhaMarital = 'single', currentCalcMode = 'birth', currentLostType = 'misplaced';
-    function setAkhaGender(g) {
-      akhaGender = g;
-      document.getElementById('akha-gender-m').classList.toggle('active', g === 'male');
-      document.getElementById('akha-gender-f').classList.toggle('active', g === 'female');
-    }
-    function setAkhaMarital(m) {
-      akhaMarital = m;
-      document.getElementById('akha-marital-s').classList.toggle('active', m === 'single');
-      document.getElementById('akha-marital-m').classList.toggle('active', m === 'married');
-    }
+    let currentLostType = 'misplaced';
 
     function switchCalcMode(mode) {
-      currentCalcMode = mode;
-      ['birth', 'akha', 'lost'].forEach(m => {
+      if (mode !== 'birth' && mode !== 'lost') return;
+      ['birth', 'lost'].forEach(m => {
         const btn = document.getElementById(`mode-${m}`);
         const panel = document.getElementById(`mode-panel-${m}`);
         if (btn) btn.classList.toggle('active', m === mode);
         if (panel) panel.classList.toggle('hidden', m !== mode);
       });
       if (mode === 'lost' && currentLostType === 'misplaced') renderMisplacedResult();
-    }
-
-    function handleAkhaCalculate(e) {
-      e.preventDefault();
-      const input = {
-        name: document.getElementById('akha-name').value.trim(),
-        gender: akhaGender,
-        marital: akhaMarital,
-        weekday: Number(document.getElementById('akha-weekday').value),
-        timeStr: document.getElementById('akha-time').value || '10:00',
-        kozaME: Number(document.getElementById('akha-koza').value) || 1388
-      };
-      if (!input.name) return;
-      const res = calculateAkhaChart(input);
-      activeResult = res;
-
-      document.getElementById('akha-overview').innerHTML = `
-        <div class="sec-head"><h2 class="sec-title">အခါတိုင် တွက်ကိန်းအကျဉ်း</h2><span class="sec-sub">${res.akhaInfo.slotLabel}</span></div>
-        <div class="grid-2">
-          <div class="stat-box"><div class="stat-label">အခါဂြိုဟ် (သက်ရောက်)</div><div class="stat-val accent">${PLANETS[res.thetYauk].name} (${toMM(res.thetYauk)})</div></div>
-          <div class="stat-box"><div class="stat-label">လဂ်ခွင် (သမသတ်)</div><div class="stat-val">${PLANETS[res.lagna].name} (${toMM(res.lagna)})</div></div>
-          <div class="stat-box"><div class="stat-label">လွန်းခွင် (တန်းစီး)</div><div class="stat-val">${PLANETS[res.lunKwin].name} (${toMM(res.lunKwin)})${res.lunPyat ? ' • လွန်းပျက်' : ''}</div></div>
-          <div class="stat-box"><div class="stat-label">ပရတိုင် ခွင်လွှဲအခြေခံ</div><div class="stat-val">အရင်းလုံး ${res.nameInfo ? `${res.nameInfo.firstChar} (${toMM(res.nameInfo.firstPlanet7)})` : toMM(res.birthDay7)}</div></div>
-        </div>
-      `;
-      document.getElementById('akha-pawatti').innerHTML = renderPillarCard(
-        `အခါပဝတ္တိ ၃ တိုင် (ကောဇာ ${toMM(input.kozaME)})`,
-        `တန်းစီး: ${PLANETS[res.lunKwin].name} (${toMM(res.lunKwin)})`,
-        res.pawatti
-      );
-      document.getElementById('akha-charts-container').classList.remove('hidden');
-
-      // Populate prediction page (Pawatti + Yadaya only for Akha mode)
-      document.getElementById('pred-empty').classList.add('hidden');
-      document.getElementById('pred-content').classList.remove('hidden');
-      document.getElementById('pred-subtitle').textContent = `${input.name} • အခါတိုင် (${PLANETS[res.thetYauk].name}အခါ) • ကောဇာ ${toMM(input.kozaME)}`;
-      document.getElementById('subtab-mahabote').classList.add('hidden');
-      document.getElementById('subtab-ajjhatta').classList.add('hidden');
-      document.getElementById('panel-mahabote').innerHTML = '';
-      document.getElementById('panel-ajjhatta').innerHTML = '';
-      document.getElementById('panel-pawatti').innerHTML = renderSannPredictions(res, false);
-      document.getElementById('panel-yadaya').innerHTML = renderYadayaSection(res);
-      switchPredSubtab('pawatti');
-      document.getElementById('btn-save-top').classList.add('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // ==================== LESSON 11: LOST ITEM (MISPLACED & STOLEN) ====================
