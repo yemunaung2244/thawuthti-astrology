@@ -569,7 +569,7 @@
     .empty-box { text-align: center; padding: 28px 18px; color: var(--ink-muted); font-size: 14px; }
   
     .mode-bar {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
       padding: 4px; background: #FFFFFF; border-radius: var(--radius-md);
       border: 1px solid var(--border);
     }
@@ -585,18 +585,8 @@
     }
     .related-yadaya-list { padding: 4px 0 0; }
     .related-yadaya-list > .card { box-shadow: none; }
-    .related-kakkin { margin-top: 12px; }
-    .kakkin-box {
-      border: 1px solid var(--border); border-radius: var(--radius-md);
-      background: #FFFFFF; overflow: hidden;
-    }
-    .kakkin-box summary {
-      padding: 13px 14px; font-size: 13.5px; font-weight: 700; color: var(--accent);
-      cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center;
-    }
-    .kakkin-box summary::-webkit-details-marker { display: none; }
-    .kakkin-body { padding: 0 14px 14px 14px; border-top: 1px solid var(--border); }
-    #kakkin-output { scroll-margin-top: 116px; scroll-margin-bottom: calc(100px + env(safe-area-inset-bottom)); }
+    #kakkin-output:empty { display: none; }
+    #kakkin-output { scroll-margin-top: 76px; scroll-margin-bottom: calc(100px + env(safe-area-inset-bottom)); }
     .verse-banner {
       padding: 12px 14px; border-radius: var(--radius-sm);
       background: #FFFFFF; border-left: 3px solid var(--accent);
@@ -604,7 +594,7 @@
     }
 
     /* Compact calculation sheet; other views retain their existing styles. */
-    #view-calc.is-sheet .mode-bar, #view-calc.is-sheet #input-summary-bar { display:none!important; }
+    #view-calc.is-sheet #input-summary-bar { display:none!important; }
     #view-calc.is-sheet #charts-container { gap:10px; }
     .calc-sheet { background:#fff; border:1px solid #dce3e7; border-radius:14px; padding:12px 10px; color:#192329; min-width:0; }
     .sheet-head { display:flex; align-items:center; justify-content:space-between; gap:6px; border-bottom:1px solid #dce3e7; padding-bottom:7px; }
@@ -693,6 +683,7 @@
         <div class="mode-bar" role="tablist">
           <button type="button" id="mode-birth" class="mode-btn active" onclick="switchCalcMode('birth')">ဇာတာတွက်</button>
           <button type="button" id="mode-lost" class="mode-btn" onclick="switchCalcMode('lost')">ပစ္စည်းပျောက်</button>
+          <button type="button" id="mode-kakkin" class="mode-btn" onclick="switchCalcMode('kakkin')">ကက်ကင်း</button>
         </div>
 
         <div id="mode-panel-birth" class="stack">
@@ -868,6 +859,31 @@
             </form>
           </div>
           <div id="lost-result-container" class="stack-sm"></div>
+        </div>
+
+        <div id="mode-panel-kakkin" class="stack hidden">
+          <form class="card stack" onsubmit="event.preventDefault(); updateKakkinOutput(true);">
+            <div>
+              <h2 class="sec-title">ကက်ကင်း / ဓာတ်နံတူ</h2>
+              <p id="kakkin-chart-context" class="sec-sub">ပဝတ္တိတိုင်ကို သုံးဖို့ ဇာတာကို အရင်တွက်ပါ။</p>
+              <button id="kakkin-open-birth" type="button" class="btn-soft btn-soft-accent" onclick="switchCalcMode('birth'); document.getElementById('in-name').focus();">ဇာတာတွက်ရန်</button>
+            </div>
+            <div>
+              <label class="field-label" for="kakkin-target">မြို့ရွာ သို့မဟုတ် လူအမည်</label>
+              <input id="kakkin-target" type="text" class="input-field" placeholder="ဥပမာ - ပဲခူး၊ မန္တလေး၊ လှမောင်" autocomplete="off" oninput="updateKakkinOutput()" />
+            </div>
+            <div>
+            <label class="field-label" for="kakkin-intent">ရည်ရွယ်ချက်</label>
+            <select id="kakkin-intent" class="input-field" onchange="updateKakkinOutput()">
+              <option value="pull_place">မြို့ရွာပြောင်းဝင် (ကက်ကင်း • အပါဒါန)</option>
+              <option value="push_place">မြို့ရွာမှထွက်ခွာ (ဓာတ်နံတူ • အပါဒါန)</option>
+              <option value="pull_person">လူပြန်လာစေ (ကက်ကင်း • သာမိ)</option>
+              <option value="push_person">အနှောင့်အယှက်ဝေးကွာ (ဓာတ်နံတူ • ကမ္မ)</option>
+            </select>
+            </div>
+            <button type="submit" class="btn-primary">တွက်မည်</button>
+            <div id="kakkin-output" class="sec-sub" role="status" aria-live="polite" style="line-height:1.65;"></div>
+          </form>
         </div>
       </section>
 
@@ -2286,7 +2302,7 @@
           const mrContra = set.contradictions.find(c => c.type.includes('မိတ်ရန်ဆန့်ကျင်ဘက်'));
           if (mrContra) { relParas.push(`<strong>${mrContra.type}</strong> — ${mrContra.effect}`); relReasons.push(explainContradiction(mrContra)); }
         }
-        cards.push(makePredictionCard(isMarried ? 'ခရီးသွားလာရေးနှင့် လူမှုဆက်ဆံရေး' : 'ခရီးသွားလာရေးနှင့် အချစ်ရေး', rTravel && rTravel.totalStrength >= 2 ? 'ခရီးကောင်း' : (rTravel && rTravel.totalStrength <= -2 ? 'ခရီးသတိပြု' : 'ပုံမှန်'), rTravel && rTravel.totalStrength >= 2 ? 'pill-pos' : (rTravel && rTravel.totalStrength <= -2 ? 'pill-neg' : 'pill-neu'), relParas, relReasons, undefined, renderRelatedYadaya(remedies.relationships) + (remedies.kakkin || '')));
+        cards.push(makePredictionCard(isMarried ? 'ခရီးသွားလာရေးနှင့် လူမှုဆက်ဆံရေး' : 'ခရီးသွားလာရေးနှင့် အချစ်ရေး', rTravel && rTravel.totalStrength >= 2 ? 'ခရီးကောင်း' : (rTravel && rTravel.totalStrength <= -2 ? 'ခရီးသတိပြု' : 'ပုံမှန်'), rTravel && rTravel.totalStrength >= 2 ? 'pill-pos' : (rTravel && rTravel.totalStrength <= -2 ? 'pill-neg' : 'pill-neu'), relParas, relReasons, undefined, renderRelatedYadaya(remedies.relationships)));
       }
 
       const goodItems = set.goodCords.map(c => c.words.slice(0, 3).join('၊ ')).filter(Boolean);
@@ -2336,7 +2352,7 @@
       const isMale = input.gender === 'male', isMarried = input.marital === 'married';
       const related = {
         mula: { health: [], business: [], relationships: [] },
-        pawatti: { health: [], business: [], relationships: [], annual: [], kakkin: '' }
+        pawatti: { health: [], business: [], relationships: [], annual: [] }
       };
 
       // 1. သဘာဝယတြာ (13-condition check on Name First & Name Last in Mula & Pawatti)
@@ -2532,34 +2548,6 @@
         ));
       }
 
-      // 4. Compact Collapsible ကက်ကင်း / ဓာတ်နံတူ ဓာတ်ဆင်တွက်စက် (Lesson 10 Section 3)
-      related.pawatti.kakkin = `
-        <details class="kakkin-box related-kakkin">
-          <summary><span>ကက်ကင်း / ဓာတ်နံတူ ဓာတ်ဆင်တွက်ရန် (မြို့ရွာ/လူ)</span><span style="font-size:11px;">▾</span></summary>
-          <div class="kakkin-body stack-sm" style="margin-top:10px;">
-            <div>
-              <label class="field-label" for="kakkin-target">မြို့ရွာ သို့မဟုတ် လူအမည်</label>
-              <input id="kakkin-target" type="text" class="input-field" placeholder="ဥပမာ - ပဲခူး၊ မန္တလေး၊ လှမောင်" autocomplete="off" oninput="updateKakkinOutput()" />
-            </div>
-            <div class="grid-2">
-              <div>
-                <label class="field-label" for="kakkin-intent">ရည်ရွယ်ချက်</label>
-                <select id="kakkin-intent" class="input-field" onchange="updateKakkinOutput()">
-                  <option value="pull_place">မြို့ရွာပြောင်းဝင် (ကက်ကင်း • အပါဒါန)</option>
-                  <option value="push_place">မြို့ရွာမှထွက်ခွာ (ဓာတ်နံတူ • အပါဒါန)</option>
-                  <option value="pull_person">လူပြန်လာစေ (ကက်ကင်း • သာမိ)</option>
-                  <option value="push_person">အနှောင့်အယှက်ဝေးကွာ (ဓာတ်နံတူ • ကမ္မ)</option>
-                </select>
-              </div>
-              <div style="display:flex;align-items:flex-end;">
-                <button type="button" class="btn-primary" style="padding:10px;" onclick="updateKakkinOutput(true)">တွက်မည်</button>
-              </div>
-            </div>
-            <div id="kakkin-output" class="sec-sub" role="status" aria-live="polite" style="line-height:1.65;"></div>
-          </div>
-        </details>
-      `;
-
       return related;
     }
 
@@ -2683,6 +2671,7 @@
 
     function startNewSheetChart() {
       currentState.result = null;
+      updateKakkinChartContext();
       document.getElementById('in-name').value = '';
       document.getElementById('name-preview').classList.add('hidden');
       document.getElementById('btn-save-top').classList.add('hidden');
@@ -2812,6 +2801,7 @@
 
       const res = calculateFullChart(input);
       currentState.result = res;
+      updateKakkinChartContext();
       renderCharts(res);
       renderCompactSheet(res);
       document.getElementById('charts-container').classList.remove('hidden');
@@ -2956,6 +2946,16 @@
       };
     }
 
+    function updateKakkinChartContext() {
+      const res = currentState.result;
+      document.getElementById('kakkin-chart-context').textContent = res
+        ? `အသုံးပြုမည့် ဇာတာ — ${res.input.name} • ကောဇာ ${toMM(res.input.kozaME)}`
+        : 'ပဝတ္တိတိုင်ကို သုံးဖို့ ဇာတာကို အရင်တွက်ပါ။';
+      document.getElementById('kakkin-open-birth').classList.toggle('hidden', Boolean(res));
+      document.getElementById('kakkin-output').textContent = '';
+      if (res && document.getElementById('kakkin-target').value.trim()) updateKakkinOutput();
+    }
+
     function updateKakkinOutput(reveal = false) {
       const el = document.getElementById('kakkin-output');
       const target = document.getElementById('kakkin-target');
@@ -3036,14 +3036,15 @@
     let currentLostType = 'misplaced';
 
     function switchCalcMode(mode) {
-      if (mode !== 'birth' && mode !== 'lost') return;
-      ['birth', 'lost'].forEach(m => {
+      if (!['birth', 'lost', 'kakkin'].includes(mode)) return;
+      ['birth', 'lost', 'kakkin'].forEach(m => {
         const btn = document.getElementById(`mode-${m}`);
         const panel = document.getElementById(`mode-panel-${m}`);
         if (btn) btn.classList.toggle('active', m === mode);
         if (panel) panel.classList.toggle('hidden', m !== mode);
       });
       if (mode === 'lost' && currentLostType === 'misplaced') renderMisplacedResult();
+      if (mode === 'kakkin') updateKakkinChartContext();
     }
 
     // ==================== LESSON 11: LOST ITEM (MISPLACED & STOLEN) ====================
