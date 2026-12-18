@@ -2505,7 +2505,7 @@
         <div class="grid-3">
           <div></div>${mbCell('adhipati', 'အဓိပတိ (+၁)')}<div></div>
           ${mbCell('ahtun', 'အထွန်း (+၄)')}${mbCell('thaik', 'သိုက် (+၃)')}${mbCell('yaza', 'ရာဇ (+၂)')}
-          ${mbCell('binga', 'ဘင်္ဂ (-၃)')}${mbCell('marana', 'မရဏ (-၄)')}${mbCell('puti', 'ပုတိ (-၂)')}
+          ${mbCell('marana', 'မရဏ (-၄)')}${mbCell('binga', 'ဘင်္ဂ (-၃)')}${mbCell('puti', 'ပုတိ (-၂)')}
         </div>
       `;
 
@@ -2537,7 +2537,7 @@
 
     function renderCompactSheet(res) {
       const { input, mahabote, atthalag, mula, pawatti, nameInfo, birthDay, birthDay7 } = res;
-      const order = [null, 'adhipati', null, 'ahtun', 'thaik', 'yaza', 'binga', 'marana', 'puti'];
+      const order = [null, 'adhipati', null, 'ahtun', 'thaik', 'yaza', 'marana', 'binga', 'puti'];
       const n = value => Number.isInteger(value) ? toMM(value) : '·';
       const chart = (title, cells, note = '') => `<figure class="sheet-fig"><h3>${title}</h3><div class="sheet-grid">${cells.map(([value,cls]) => `<span class="${cls || (value === '' ? 'blank' : '')}">${value}</span>`).join('')}</div>${note ? `<figcaption class="sheet-note">${note}</figcaption>` : ''}</figure>`;
       const mapCells = (map, sparse = false) => order.map(id => {
