@@ -583,6 +583,9 @@
       background: #FFFFFF; color: var(--accent);
       box-shadow: 0 1px 3px rgba(31,26,23,0.08);
     }
+    .related-yadaya-list { padding: 4px 0 0; }
+    .related-yadaya-list > .card { box-shadow: none; }
+    .related-kakkin { margin-top: 12px; }
     .kakkin-box {
       border: 1px solid var(--border); border-radius: var(--radius-md);
       background: #FFFFFF; overflow: hidden;
@@ -890,13 +893,11 @@
             <button type="button" id="subtab-mahabote" class="subtab-btn active" onclick="switchPredSubtab('mahabote')">မဟာဘုတ်</button>
             <button type="button" id="subtab-ajjhatta" class="subtab-btn" onclick="switchPredSubtab('ajjhatta')">အဇ္ဈတ္တ</button>
             <button type="button" id="subtab-pawatti" class="subtab-btn" onclick="switchPredSubtab('pawatti')">ပဝတ္တိ</button>
-            <button type="button" id="subtab-yadaya" class="subtab-btn" onclick="switchPredSubtab('yadaya')">ယတြာ</button>
           </div>
 
           <div id="panel-mahabote" class="stack-sm"></div>
           <div id="panel-ajjhatta" class="stack-sm hidden"></div>
           <div id="panel-pawatti" class="stack-sm hidden"></div>
-          <div id="panel-yadaya" class="stack-sm hidden"></div>
         </div>
       </section>
 
@@ -1856,7 +1857,7 @@
     }
     function pillClass(val) { return val > 0 ? 'pill-pos' : (val < 0 ? 'pill-neg' : 'pill-neu'); }
 
-    function makePredictionCard(title, badgeText, badgeCls, bodyParagraphs, reasonParagraphs, reasonTitle = 'ဘာကြောင့် ဒီလိုဟောရသလဲ') {
+    function makePredictionCard(title, badgeText, badgeCls, bodyParagraphs, reasonParagraphs, reasonTitle = 'ဘာကြောင့် ဒီလိုဟောရသလဲ', relatedHtml = '') {
       const bodyHtml = bodyParagraphs.filter(Boolean).map(p => p.startsWith('<div') ? p : `<p class="pred-para">${p}</p>`).join('');
       const reasonHtml = reasonParagraphs.filter(Boolean).map(p => `<p>${p}</p>`).join('');
       return `
@@ -1872,7 +1873,7 @@
               <span class="chevron">▾</span>
             </summary>
             <div class="reason-prose">${reasonHtml}</div>
-          </details>
+          </details>${relatedHtml ? `\n          ${relatedHtml}` : ''}
         </article>
       `;
     }
@@ -2061,7 +2062,20 @@
       return `ပဝတ္တိအတ္တတိုင်မှာ ${it.pInfo.name} (${toMM(r.attaP)}) က ${r.attaHouse.name} ဌာနမှာ ရှိပြီး ချိန်ထိုးအားက ${strengthText(r.totalStrength)} ဖြစ်ပါတယ်။ ကပ်ဂြိုဟ် ${PLANETS[r.paraP].name} ကို ကာရကအရ ${it.km.name}၊ ဇေယျနဲ့ ယှဉ်ရင် ${it.km.zeyaEq} လို့ ဖတ်ထားပါတယ်။${reversal} အဲဒီအချက်တွေကြောင့် ရိုးရာယတြာရွေးရာမှာ ${it.trackNote} ဘက်ကို ယူထားတာပါ။`;
     }
 
-    function renderSannPredictions(res, isMula) {
+    function renderRelatedYadaya(cards, isHealth = false) {
+      if (!cards?.length) return '';
+      return `
+        <details class="reason-toggle related-yadaya">
+          <summary><span>ဆက်စပ် ရိုးရာယတြာ (${toMM(cards.length)})</span><span class="chevron">▾</span></summary>
+          <div class="stack-sm related-yadaya-list">
+            ${isHealth ? '<p class="sec-sub">ရိုးရာအယူအဆအရ ဖော်ပြထားတာဖြစ်ပြီး ဆေးကုသမှုကို အစားမထိုးပါ။</p>' : ''}
+            ${cards.join('')}
+          </div>
+        </details>
+      `;
+    }
+
+    function renderSannPredictions(res, isMula, remedies = {}) {
       const set = isMula ? res.mula : res.pawatti;
       const otherSet = isMula ? res.pawatti : res.mula;
       const { nameInfo, input } = res;
@@ -2134,7 +2148,7 @@
         }
 
         const worstH = Math.min(rFirst ? rFirst.totalStrength : 0, rLast ? rLast.totalStrength : 0);
-        cards.push(makePredictionCard(isMula ? 'အတွင်းကျန်းမာရေး (၉၆ ပါးရောဂါ)' : 'အပြင်ကျန်းမာရေးနှင့် ဘေးဥပဒ်', worstH <= -2 ? 'ဂရုစိုက်ရန်' : (worstH >= 2 ? 'ကောင်းမွန်' : 'သင့်တင့်'), worstH <= -2 ? 'pill-neg' : (worstH >= 2 ? 'pill-pos' : 'pill-warn'), healthParas, healthReasons));
+        cards.push(makePredictionCard(isMula ? 'အတွင်းကျန်းမာရေး (၉၆ ပါးရောဂါ)' : 'အပြင်ကျန်းမာရေးနှင့် ဘေးဥပဒ်', worstH <= -2 ? 'ဂရုစိုက်ရန်' : (worstH >= 2 ? 'ကောင်းမွန်' : 'သင့်တင့်'), worstH <= -2 ? 'pill-neg' : (worstH >= 2 ? 'pill-pos' : 'pill-warn'), healthParas, healthReasons, undefined, renderRelatedYadaya(remedies.health, true)));
       }
 
       const bizTargets = isMula
@@ -2151,7 +2165,7 @@
       }
       const katContra = set.contradictions.find(c => c.type.includes('ကပ်ဂြိုဟ်ဆန့်ကျင်ဘက်'));
       if (katContra) { bizParas.push(`<strong>${katContra.type}</strong> — ${katContra.effect}`); bizReasons.push(explainContradiction(katContra)); }
-      cards.push(makePredictionCard(isMula ? 'အတွင်းစီးပွားရေးနှင့် အိမ်တွင်းဥစ္စာ' : 'လက်ရှိအလုပ်အကိုင်၊ ဝင်ငွေနှင့် ပညာရေး', bizSum >= 4 ? 'တိုးတက်ကောင်းမွန်' : (bizSum <= -4 ? 'သတိထားရန်' : 'အတက်အကျရှိ'), bizSum >= 4 ? 'pill-pos' : (bizSum <= -4 ? 'pill-neg' : 'pill-warn'), bizParas, bizReasons));
+      cards.push(makePredictionCard(isMula ? 'အတွင်းစီးပွားရေးနှင့် အိမ်တွင်းဥစ္စာ' : 'လက်ရှိအလုပ်အကိုင်၊ ဝင်ငွေနှင့် ပညာရေး', bizSum >= 4 ? 'တိုးတက်ကောင်းမွန်' : (bizSum <= -4 ? 'သတိထားရန်' : 'အတက်အကျရှိ'), bizSum >= 4 ? 'pill-pos' : (bizSum <= -4 ? 'pill-neg' : 'pill-warn'), bizParas, bizReasons, undefined, renderRelatedYadaya(remedies.business)));
 
       const relParas = [], relReasons = [];
       if (isMula) {
@@ -2187,7 +2201,7 @@
         }
         const mrContra = set.contradictions.find(c => c.type.includes('မိတ်ရန်ဆန့်ကျင်ဘက်'));
         if (mrContra) { relParas.push(`<strong>${mrContra.type}</strong> — ${mrContra.effect}`); relReasons.push(explainContradiction(mrContra)); }
-        cards.push(makePredictionCard(isMarried ? 'အတွင်းအိမ်ထောင်ရေးနှင့် မိသားစု' : 'မိသားစု၊ ဆွေမျိုးနှင့် အိမ်တွင်းရေး', '', 'pill-neu', relParas, relReasons));
+        cards.push(makePredictionCard(isMarried ? 'အတွင်းအိမ်ထောင်ရေးနှင့် မိသားစု' : 'မိသားစု၊ ဆွေမျိုးနှင့် အိမ်တွင်းရေး', '', 'pill-neu', relParas, relReasons, undefined, renderRelatedYadaya(remedies.relationships)));
       } else {
         // Lesson 11: ခရီး (၄) မျိုး ဟောနည်း
         const rTravel = set.rows.find(r => r.attaP === 6);
@@ -2272,7 +2286,7 @@
           const mrContra = set.contradictions.find(c => c.type.includes('မိတ်ရန်ဆန့်ကျင်ဘက်'));
           if (mrContra) { relParas.push(`<strong>${mrContra.type}</strong> — ${mrContra.effect}`); relReasons.push(explainContradiction(mrContra)); }
         }
-        cards.push(makePredictionCard(isMarried ? 'ခရီးသွားလာရေးနှင့် လူမှုဆက်ဆံရေး' : 'ခရီးသွားလာရေးနှင့် အချစ်ရေး', rTravel && rTravel.totalStrength >= 2 ? 'ခရီးကောင်း' : (rTravel && rTravel.totalStrength <= -2 ? 'ခရီးသတိပြု' : 'ပုံမှန်'), rTravel && rTravel.totalStrength >= 2 ? 'pill-pos' : (rTravel && rTravel.totalStrength <= -2 ? 'pill-neg' : 'pill-neu'), relParas, relReasons));
+        cards.push(makePredictionCard(isMarried ? 'ခရီးသွားလာရေးနှင့် လူမှုဆက်ဆံရေး' : 'ခရီးသွားလာရေးနှင့် အချစ်ရေး', rTravel && rTravel.totalStrength >= 2 ? 'ခရီးကောင်း' : (rTravel && rTravel.totalStrength <= -2 ? 'ခရီးသတိပြု' : 'ပုံမှန်'), rTravel && rTravel.totalStrength >= 2 ? 'pill-pos' : (rTravel && rTravel.totalStrength <= -2 ? 'pill-neg' : 'pill-neu'), relParas, relReasons, undefined, renderRelatedYadaya(remedies.relationships) + (remedies.kakkin || '')));
       }
 
       const goodItems = set.goodCords.map(c => c.words.slice(0, 3).join('၊ ')).filter(Boolean);
@@ -2309,7 +2323,7 @@
           [
             'သင်ခန်းစာ (၈) ဥပဒေအရ ပဝတ္တိအတ္တတိုင်တွင် +၂ မှ +၇ အားကောင်းသော ဂြိုဟ်များကို ဆောင်ရန်၊ -၂ မှ -၈ အားဆိုးသော ဂြိုဟ်များကို ရှောင်ရန်အဖြစ် သတ်မှတ်ထားသည်။',
             '+၁၊ ၀၊ -၁ ဂြိုဟ်များသည် သာမန်အလယ်အလတ်နေ့များဖြစ်၍ နေ့စဉ်ပုံမှန်အလုပ်များ ဆောင်ရွက်နိုင်သည်။'
-          ]
+          ], undefined, renderRelatedYadaya(remedies.annual)
         ));
       }
 
@@ -2317,10 +2331,13 @@
     }
 
     // VOL 3 LESSON 9: PERSONALIZED YADAYA ENGINE (သဘာဝယတြာ + ယေဘုယျယတြာ)
-    function renderYadayaSection(res) {
+    function buildRelatedYadaya(res) {
       const { mula, pawatti, nameInfo, input, satugumban } = res;
       const isMale = input.gender === 'male', isMarried = input.marital === 'married';
-      const cards = [];
+      const related = {
+        mula: { health: [], business: [], relationships: [] },
+        pawatti: { health: [], business: [], relationships: [], annual: [], kakkin: '' }
+      };
 
       // 1. သဘာဝယတြာ (13-condition check on Name First & Name Last in Mula & Pawatti)
       const thabawaItems = [];
@@ -2372,7 +2389,7 @@
             `ဒီဂြိုဟ်နှစ်လုံးကို <strong>${r.pair.name}</strong> (${r.pair.category}) အတွဲအဖြစ် ခွဲပြီး ${r.isLiving ? 'သက်ရှိ' : 'သက်မဲ့'} ဘက်က ယူထားပါတယ်။${r.wipparitFlippedLiving ? ' ဝိပ္ပရိတ်ကြောင့် မူလသတ်မှတ်ချက်ကို ပြောင်းပြန်ယူထားတာပါ။' : ''}`
           ];
 
-          cards.push(makePredictionCard(
+          related[item.set === mula ? 'mula' : 'pawatti'].health.push(makePredictionCard(
             `သဘာဝယတြာ — ${item.ch} (${item.part.split(' ')[0]})`,
             '၃ လတစ်ကြိမ်', 'pill-neg', paras, reasons, 'ဘာကြောင့်ဒီသဘာဝယတြာပေးရသလဲ'
           ));
@@ -2384,13 +2401,13 @@
         // Pawatti business & authorities
         { set: pawatti, tag: 'ပဝတ္တိ', p: 1, label: 'အလုပ်အကိုင် (တနင်္ဂနွေ)', goal: 'အလုပ်အကိုင် အနှောင့်အယှက်နှင့် ရန်ပေါ်ခြင်း ကင်းဝေးစေရန်' },
         { set: pawatti, tag: 'ပဝတ္တိ', p: 2, label: 'လက်ရှိဝင်ငွေ (တနင်္လာ)', goal: 'ငွေကြေးအထွက်များခြင်းနှင့် ဆုံးရှုံးမှု ကင်းဝေးစေရန်' },
-        { set: pawatti, tag: 'ပဝတ္တိ', p: 5, label: isMarried ? 'မိတ်ဆွေ/ပညာ (ကြာသပတေး)' : 'အချစ်ရေး/မိတ်ဆွေ (ကြာသပတေး)', goal: 'မိတ်ပျက်ခြင်းနှင့် အနှောင့်အယှက် ကင်းဝေးစေရန်' },
+        { set: pawatti, tag: 'ပဝတ္တိ', p: 5, topic: isMarried ? 'business' : 'relationships', label: isMarried ? 'မိတ်ဆွေ/ပညာ (ကြာသပတေး)' : 'အချစ်ရေး/မိတ်ဆွေ (ကြာသပတေး)', goal: 'မိတ်ပျက်ခြင်းနှင့် အနှောင့်အယှက် ကင်းဝေးစေရန်' },
         { set: pawatti, tag: 'ပဝတ္တိ', p: 0, label: 'မင်းစိုးရာဇာ/ဥပဒေ (စနေ)', goal: 'ဌာနဆိုင်ရာ/ဥပဒေပြဿနာနှင့် အမှုအခင်း ကင်းဝေးစေရန်', onlySevere: true },
         // Mula business & family
         { set: mula, tag: 'မူလ', p: 1, label: 'အိမ်နေရာထိုင်ခင်း (တနင်္ဂနွေ)', goal: 'အိမ်တွင်းနေရာထိုင်ခင်း အေးချမ်းတည်မြဲစေရန်' },
         { set: mula, tag: 'မူလ', p: 2, label: 'အိမ်တွင်းငွေကြေး (တနင်္လာ)', goal: 'အိမ်တွင်းငွေကြေး ယိုစိမ့်ဆုံးရှုံးမှု ကင်းဝေးစေရန်' },
         { set: mula, tag: 'မူလ', p: 4, label: isMarried ? 'ရွှေထည်/သားသမီး (ဗုဒ္ဓဟူး)' : 'ရွှေထည်/ဥစ္စာ (ဗုဒ္ဓဟူး)', goal: 'ရွှေထည်ဆုံးရှုံးမှုနှင့် သောကကင်းဝေးစေရန်' },
-        { set: mula, tag: 'မူလ', p: isMale ? 6 : 3, label: isMarried ? (isMale ? 'ဇနီးမယား/ဆွေမျိုး (သောကြာ)' : 'ခင်ပွန်း/အိမ်ထောင်ရေး (အင်္ဂါ)') : 'ဆွေမျိုးအသိုင်းအဝိုင်း (သောကြာ)', goal: 'အိမ်တွင်းရေးနှင့် ဆွေမျိုးသောက ကင်းဝေးစေရန်' }
+        { set: mula, tag: 'မူလ', p: isMale ? 6 : 3, topic: 'relationships', label: isMarried ? (isMale ? 'ဇနီးမယား/ဆွေမျိုး (သောကြာ)' : 'ခင်ပွန်း/အိမ်ထောင်ရေး (အင်္ဂါ)') : 'ဆွေမျိုးအသိုင်းအဝိုင်း (သောကြာ)', goal: 'အိမ်တွင်းရေးနှင့် ဆွေမျိုးသောက ကင်းဝေးစေရန်' }
       ];
 
       // Filter & deduplicate eligible Yebuya items (prioritize worst strength first, cap at top 5 to stay crisp)
@@ -2432,7 +2449,9 @@
             `ယေဘုယျယတြာသည် တစ်ကြိမ်ပြုလုပ်လျှင် <strong>၆ လ</strong> အားကောင်းသဖြင့် ၆ လတစ်ကြိမ် ပြုလုပ်နိုင်သည်။`
           ];
 
-          cards.push(makePredictionCard(
+          const group = related[item.set === mula ? 'mula' : 'pawatti'];
+          const topic = item.topic || 'business';
+          group[topic].push(makePredictionCard(
             `ယေဘုယျယတြာ — ${item.label} (${item.tag})`,
             '၆ လတစ်ကြိမ်', 'pill-warn',
             [`<span class="pill pill-neu" style="margin-bottom:4px;">${methodTag}</span>`, actionText],
@@ -2506,7 +2525,7 @@
         }
         spReasons.push('အင်္ဂါ (၅) ပါး ပြည့်စုံစွာ စီရင်သော အထူးဓာတ်ယတြာသည် ၆ လ အားကောင်းသည်။');
 
-        cards.push(makePredictionCard(
+        related.pawatti.annual.push(makePredictionCard(
           'အထူးဓာတ်ယတြာ — ကာရက (၈) ပါး ဓာတ်ဆင်နည်း',
           '၆ လ အားကောင်း', (satugumban || hasMajorContra) ? 'pill-neg' : 'pill-pos',
           spParas, spReasons, 'ဘာကြောင့်ဒီအထူးဓာတ်ယတြာပေးရသလဲ'
@@ -2514,8 +2533,8 @@
       }
 
       // 4. Compact Collapsible ကက်ကင်း / ဓာတ်နံတူ ဓာတ်ဆင်တွက်စက် (Lesson 10 Section 3)
-      cards.push(`
-        <details class="kakkin-box">
+      related.pawatti.kakkin = `
+        <details class="kakkin-box related-kakkin">
           <summary><span>ကက်ကင်း / ဓာတ်နံတူ ဓာတ်ဆင်တွက်ရန် (မြို့ရွာ/လူ)</span><span style="font-size:11px;">▾</span></summary>
           <div class="kakkin-body stack-sm" style="margin-top:10px;">
             <div>
@@ -2539,13 +2558,9 @@
             <div id="kakkin-output" class="sec-sub" role="status" aria-live="polite" style="line-height:1.65;"></div>
           </div>
         </details>
-      `);
+      `;
 
-      if (cards.length === 0) {
-        return `<div class="card empty-box">ဤကောဇာနှစ်တွင် ယတြာအရေးတကြီးပေးထိုက်သော တိုက်ဆိုင်မှု မရှိပါ။</div>`;
-      }
-
-      return cards.join('');
+      return related;
     }
 
     // 7. CHART RENDERING
@@ -2809,9 +2824,9 @@
       document.getElementById('subtab-mahabote').classList.remove('hidden');
       document.getElementById('subtab-ajjhatta').classList.remove('hidden');
       document.getElementById('panel-mahabote').innerHTML = renderMahabotePredictions(res);
-      document.getElementById('panel-ajjhatta').innerHTML = renderSannPredictions(res, true);
-      document.getElementById('panel-pawatti').innerHTML = renderSannPredictions(res, false);
-      document.getElementById('panel-yadaya').innerHTML = renderYadayaSection(res);
+      const remedies = buildRelatedYadaya(res);
+      document.getElementById('panel-ajjhatta').innerHTML = renderSannPredictions(res, true, remedies.mula);
+      document.getElementById('panel-pawatti').innerHTML = renderSannPredictions(res, false, remedies.pawatti);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -2825,7 +2840,7 @@
     }
 
     function switchPredSubtab(sub) {
-      ['mahabote', 'ajjhatta', 'pawatti', 'yadaya'].forEach(s => {
+      ['mahabote', 'ajjhatta', 'pawatti'].forEach(s => {
         document.getElementById(`panel-${s}`).classList.toggle('hidden', s !== sub);
         document.getElementById(`subtab-${s}`).classList.toggle('active', s === sub);
       });
