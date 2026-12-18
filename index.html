@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-paper: #FAF7F2;
+      --bg-paper: #FFFFFF;
       --bg-card: #FFFFFF;
       --bg-subtle: #F3EFE8;
       --ink-main: #1F1B16;
@@ -67,7 +67,7 @@
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(250, 247, 242, 0.96);
+      background: #FFFFFF;
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
@@ -338,6 +338,8 @@
     }
 
     .attha-cell.current { background: var(--accent-soft); border-color: var(--accent); }
+    .attha-detail-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+    .attha-cell .attha-duration { font-weight:700; font-size:14px; }
 
     /* Sann Pillars */
     .zeya-strip { display: flex; gap: 4px; margin-bottom: 10px; }
@@ -513,7 +515,7 @@
       transform: translateX(-50%);
       width: 100%;
       max-width: 480px;
-      background: rgba(255, 255, 255, 0.97);
+      background: #FFFFFF;
       backdrop-filter: blur(10px);
       border-top: 1px solid var(--border);
       z-index: 40;
@@ -1018,6 +1020,8 @@
     };
 
     const ATTHALAG_ORDER = [1, 2, 3, 4, 0, 5, 8, 6];
+    // Fixed chart positions, not the birth-based progression used to calculate periods.
+    const ATTHALAG_GRID = [1, 2, 3, 6, null, 4, 8, 5, 0];
     const SAMASAT = { 1: 0, 0: 1, 2: 5, 5: 2, 3: 8, 8: 3, 4: 6, 6: 4 };
     const VUDDHI_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -2511,8 +2515,9 @@
 
       const bdAtthaIdx = ATTHALAG_ORDER.indexOf(res.birthDay);
       let atthaCells = '';
-      for (let i = 0; i < 8; i++) {
-        const p = ATTHALAG_ORDER[(bdAtthaIdx + i) % 8];
+      for (const p of ATTHALAG_GRID) {
+        if (p === null) { atthaCells += '<div aria-hidden="true"></div>'; continue; }
+        const i = (ATTHALAG_ORDER.indexOf(p) - bdAtthaIdx + ATTHALAG_ORDER.length) % ATTHALAG_ORDER.length;
         const k = KARAKA_LIST[i];
         const isCurrent = p === atthalag.gyoSar, isThet = p === atthalag.thetYauk;
         atthaCells += `
@@ -2520,6 +2525,7 @@
             <div style="font-size:10.5px;font-weight:600;color:${k.good ? 'var(--pos-ink)' : 'var(--neg-ink)'};">${k.name}</div>
             <div style="font-size:16px;font-weight:700;line-height:1.25;">${toMM(p)}</div>
             <div style="font-size:10px;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${PLANETS[p].name}</div>
+            <div class="attha-duration">${toMM(PLANETS[p].duration)} နှစ်</div>
             ${isCurrent ? '<div style="font-size:9.5px;font-weight:700;color:var(--accent);">★ ဂြိုဟ်စား</div>' : ''}
             ${isThet ? '<div style="font-size:9.5px;font-weight:700;color:var(--gold);">● သက်ရောက်</div>' : ''}
           </div>
@@ -2527,7 +2533,7 @@
       }
       document.getElementById('chart-atthalag').innerHTML = `
         <div class="sec-head"><h2 class="sec-title">အဋ္ဌလဂ်နှင့် ကာရက (၈) ပါး</h2><span class="sec-sub">သက်ရောက်: ${PLANETS[atthalag.thetYauk].name}</span></div>
-        <div class="grid-4">${atthaCells}</div>
+        <div class="attha-detail-grid">${atthaCells}</div>
       `;
 
       document.getElementById('chart-mula').innerHTML = renderPillarCard('မူလ ဆန်းတိုင် (၃) မျိုး — အဇ္ဈတ္တ', `မူလဇေယျ (${toMM(input.birthME)})`, mula);
@@ -2549,8 +2555,7 @@
       const kozaMap = Object.fromEntries(MAHABOTE_HOUSES.map((house,i) => [house.id, MAHABOTE_ORDER[(yStart + i) % 7]]));
       const ordinal = ATTHALAG_ORDER.indexOf(birthDay);
       const karakaOrder = KARAKA_LIST.map((_,i) => ATTHALAG_ORDER[(ordinal+i) % ATTHALAG_ORDER.length]);
-      const atthaCells = [...karakaOrder];
-      atthaCells.splice(4,0,null);
+      const atthaCells = ATTHALAG_GRID;
       const nameCells = Array.from({length:9}, () => ['', '']);
       if (nameInfo) {
         nameCells[3] = [n(nameInfo.firstPlanet),'sheet-blue sheet-name-slot'];
