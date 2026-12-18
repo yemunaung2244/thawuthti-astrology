@@ -1,0 +1,32 @@
+{
+  "id": "./",
+  "name": "သာဝတ္ထိဆန်းဗေဒင်",
+  "short_name": "သာဝတ္ထိဆန်း",
+  "lang": "my",
+  "description": "မြန်မာ့ရိုးရာ သာဝတ္ထိဆန်း ဇာတာတွက်ကိန်းနှင့် အဟောများ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#FFFFFF",
+  "background_color": "#FFFFFF",
+  "icons": [
+    {
+      "src": "app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "app-icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

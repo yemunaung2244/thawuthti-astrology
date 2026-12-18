@@ -666,6 +666,8 @@
     .sheet-green,.sheet-blue,.sheet-rose { text-decoration:underline; text-underline-offset:3px; }
     button:focus-visible,summary:focus-visible { outline:2px solid #486b80; outline-offset:2px; }
   </style>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./app-icon-192.png" />
 </head>
 <body>
   <div class="app-shell">
@@ -3124,6 +3126,13 @@
       document.getElementById('in-date').value = '1996-05-15';
       syncFromGregorianDate();
     })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(error => {
+        console.warn('App offline setup unavailable:', error);
+      });
+    }
   </script>
 </body>
 </html>

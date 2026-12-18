@@ -19,8 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Prepare static HTML
-        run: mkdir -p _site && cp index.html previous.html _site/
+      - name: Prepare static web app
+        run: mkdir -p _site && cp index.html previous.html manifest.webmanifest sw.js app-icon-192.png app-icon-512.png app-icon-maskable.png _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
