@@ -621,7 +621,7 @@
     .sheet-meta dt { color:#455660; }
     .sheet-meta dd { margin:0; font-weight:700; }
     .sheet-meta .sheet-born { color:#165e53; }
-    .sheet-towers { display:grid; grid-template-columns:.84fr 1fr 1fr 1.1fr; gap:7px; margin-top:12px; }
+    .sheet-towers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-top:12px; }
     .sheet-towers table { width:100%; border-collapse:collapse; table-layout:fixed; font-variant-numeric:tabular-nums; min-width:0; }
     .sheet-towers th { font-size:10px; color:#455660; padding:1px 0 3px; font-weight:600; }
     .sheet-towers td { text-align:center; padding:1px 0; font-size:15px; height:25px; line-height:1.5; }
@@ -2627,8 +2627,6 @@
       const ageMap = mapFromRemainder(ageRem);
       const yRem = remainder(input.kozaME);
       const kozaMap = mapFromRemainder(yRem);
-      const ordinal = ATTHALAG_ORDER.indexOf(birthDay);
-      const karakaOrder = KARAKA_LIST.map((_,i) => ATTHALAG_ORDER[(ordinal+i) % ATTHALAG_ORDER.length]);
       const atthaCells = ATTHALAG_GRID;
       const date = (input.birthDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
       const birthDate = date ? toMM(`${date[3]} / ${date[2]} / ${date[1]}`) : '—';
@@ -2661,7 +2659,6 @@
           ${table('ဇေယျတိုင်',['မူလ','ကောဇာ'],mula.zeya.map((p,i) => [z(p),z(pawatti.zeya[i])]))}
           ${table('ဂြိုဟ်စား',['အတ္တ','ပရ'],pair(mula.rows))}
           ${table('သက်ရောက်',['အတ္တ','ပရ'],pair(pawatti.rows))}
-          ${table('ကာရက',['ဂြိုဟ်','သက်'],karakaOrder.map(p => [cell(p,p === atthalag.gyoSar ? 'sheet-blue' : p === atthalag.thetYauk ? 'sheet-rose' : ''),cell(PLANETS[p].duration)]))}
         </div>
         <p class="sheet-status">
           <span class="sheet-blue">${PLANETS[atthalag.gyoSar].name}ဂြိုဟ်စား</span>
