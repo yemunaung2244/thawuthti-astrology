@@ -616,7 +616,6 @@
     .sheet-green { background:#FFFFFF; color:#165e53; font-weight:700; }
     .sheet-blue { background:#FFFFFF; color:#245778; font-weight:700; }
     .sheet-rose { background:#FFFFFF; color:#922d40; font-weight:700; }
-    .sheet-grid .sheet-name-slot { font-size:14px; }
     .sheet-meta { margin:0; font-size:11px; line-height:1.85; min-width:0; overflow-wrap:anywhere; }
     .sheet-meta div { display:flex; flex-wrap:wrap; column-gap:4px; }
     .sheet-meta dt { color:#455660; }
@@ -2611,7 +2610,7 @@
 
 
     function renderCompactSheet(res) {
-      const { input, mahabote, atthalag, mula, pawatti, nameInfo, birthDay, birthDay7 } = res;
+      const { input, mahabote, atthalag, mula, pawatti, birthDay, birthDay7 } = res;
       const order = [null, 'adhipati', null, 'ahtun', 'thaik', 'yaza', 'marana', 'binga', 'puti'];
       const n = value => Number.isInteger(value) ? toMM(value) : '·';
       const chart = (title, cells, note = '') => `<figure class="sheet-fig"><h3>${title}</h3><div class="sheet-grid">${cells.map(([value,cls]) => `<span class="${cls || (value === '' ? 'blank' : '')}">${value}</span>`).join('')}</div>${note ? `<figcaption class="sheet-note">${note}</figcaption>` : ''}</figure>`;
@@ -2619,17 +2618,18 @@
         const p = id === null ? null : map[id];
         return p === null || (sparse && p !== birthDay7) ? ['', ''] : [n(p), p === birthDay7 ? 'sheet-green' : ''];
       });
-      const yRem = ((input.kozaME % 7) + 7) % 7;
-      const yStart = MAHABOTE_ORDER.indexOf(yRem);
-      const kozaMap = Object.fromEntries(MAHABOTE_HOUSES.map((house,i) => [house.id, MAHABOTE_ORDER[(yStart + i) % 7]]));
+      const remainder = value => ((value % 7) + 7) % 7;
+      const mapFromRemainder = rem => {
+        const start = MAHABOTE_ORDER.indexOf(rem);
+        return Object.fromEntries(MAHABOTE_HOUSES.map((house,i) => [house.id, MAHABOTE_ORDER[(start + i) % 7]]));
+      };
+      const ageRem = remainder(input.age);
+      const ageMap = mapFromRemainder(ageRem);
+      const yRem = remainder(input.kozaME);
+      const kozaMap = mapFromRemainder(yRem);
       const ordinal = ATTHALAG_ORDER.indexOf(birthDay);
       const karakaOrder = KARAKA_LIST.map((_,i) => ATTHALAG_ORDER[(ordinal+i) % ATTHALAG_ORDER.length]);
       const atthaCells = ATTHALAG_GRID;
-      const nameCells = Array.from({length:9}, () => ['', '']);
-      if (nameInfo) {
-        nameCells[3] = [n(nameInfo.firstPlanet),'sheet-blue sheet-name-slot'];
-        nameCells[5] = [n(nameInfo.lastPlanet),'sheet-rose sheet-name-slot'];
-      }
       const date = (input.birthDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
       const birthDate = date ? toMM(`${date[3]} / ${date[2]} / ${date[1]}`) : '—';
       const calcDate = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Yangon',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
@@ -2644,7 +2644,7 @@
       document.getElementById('sheet-body').innerHTML = `
         <div class="sheet-upper">
           ${chart('မူလမဟာဘုတ်',mapCells(mahabote.map),`${n(input.birthME)} ခု · ${n(mahabote.rem)} ကြွင်း`)}
-          ${chart('အမည်နံ',nameCells,nameInfo ? 'အရင်း · အဖျား' : 'အမည်နံ မရရှိပါ')}
+          ${chart('အသက်မဟာဘုတ်',mapCells(ageMap),`${n(input.age)} နှစ် · ${n(ageRem)} ကြွင်း`)}
           ${chart('ကောဇာမဟာဘုတ်',mapCells(kozaMap),`${n(input.kozaME)} ခု · ${n(yRem)} ကြွင်း`)}
         </div>
         <div class="sheet-middle">
