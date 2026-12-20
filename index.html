@@ -620,7 +620,8 @@
     .sheet-towers table { width:100%; border-collapse:collapse; table-layout:fixed; font-variant-numeric:tabular-nums; min-width:0; }
     .sheet-towers th { font-size:10px; color:#455660; padding:1px 0 3px; font-weight:600; }
     .sheet-towers td { text-align:center; padding:1px 0; font-size:15px; height:25px; line-height:1.5; }
-    .sheet-towers tbody tr:nth-child(3) td { border-bottom:1.5px solid #486b80; }
+    .sheet-towers tbody tr:nth-child(3) td,
+    .sheet-towers .sheet-zeya tbody tr:nth-child(4) td { border-bottom:1.5px solid #486b80; }
     .sheet-cord-cell { position:relative; }
     .sheet-cord-mark { position:absolute; z-index:1; pointer-events:none; left:14%; top:-1px; bottom:-1px; width:2px; transform:translateX(-50%); background:currentColor; }
     .sheet-cord-good { color:#165e53; }
@@ -2707,7 +2708,7 @@
         const info = role === 'end' ? `role="img" aria-label="${cord.kind}: ${cord.label}" title="${cord.kind}: ${cord.label}"` : 'aria-hidden="true"';
         return `<span class="sheet-cord-mark sheet-cord-${cord.tone} sheet-cord-${direction} sheet-cord-${role}" ${info}></span>`;
       };
-      const table = (title, heads, rows, cord = null) => `<table><caption>${title}</caption><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((row, idx) => `<tr>${row.map(([value,cls], col) => {
+      const table = (title, heads, rows, cord = null, tableClass = '') => `<table${tableClass ? ` class="${tableClass}"` : ''}><caption>${title}</caption><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((row, idx) => `<tr>${row.map(([value,cls], col) => {
         const mark = col === 0 ? cordMark(cord,idx) : '';
         return `<td class="${mark ? `${cls} sheet-cord-cell`.trim() : cls}">${value}${mark}</td>`;
       }).join('')}</tr>`).join('')}</tbody></table>`;
@@ -2732,7 +2733,7 @@
           ${chart('အဋ္ဌလဂ်ခွင်',atthaCells)}
         </div>
         <div class="sheet-towers">
-          ${table('ဇေယျတိုင်',['နာ','ကော'],mula.zeya.map((p,i) => [z(p),z(pawatti.zeya[i])]))}
+          ${table('ဇေယျတိုင်',['နာ','ကော'],mula.zeya.map((p,i) => [z(p),z(pawatti.zeya[i])]),null,'sheet-zeya')}
           ${table('ဂြိုဟ်စား',['အတ္တ','ပရ'],pair(mula.rows),findNameCord(mula))}
           ${table('သက်ရောက်',['အတ္တ','ပရ'],pair(pawatti.rows),findNameCord(pawatti))}
           ${satugumban ? `<p class="sheet-nit-notice">သတိပြုရန် · ${satugumban.level.split(' (', 1)[0]} သင့်နေပါသည်။</p>` : ''}
