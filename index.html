@@ -730,6 +730,55 @@
     }
     .sheet-status :is(.sheet-green,.sheet-blue,.sheet-rose) { text-decoration:underline; text-underline-offset:3px; }
     button:focus-visible,summary:focus-visible { outline:2px solid #486b80; outline-offset:2px; }
+
+    /* A private, local A4 booklet preview; printing never sends chart data. */
+    #booklet-preview[hidden] { display:none; }
+    body.booklet-open { overflow:hidden; }
+    #booklet-preview { position:fixed; inset:0; z-index:100; overflow:auto; overscroll-behavior:contain; background:#eeeae3; }
+    .booklet-toolbar { position:sticky; z-index:2; top:0; display:flex; justify-content:center; flex-wrap:wrap; gap:8px; padding:calc(8px + env(safe-area-inset-top)) 12px 9px; background:#fff; border-bottom:1px solid #dcd4c6; }
+    .booklet-toolbar button,.sheet-pdf-button { font:inherit; font-weight:700; color:#722d22; background:#fff; border:1px solid currentColor; border-radius:8px; padding:7px 12px; min-height:42px; cursor:pointer; }
+    .booklet-toolbar .booklet-save { color:#fff; background:#722d22; border-color:#722d22; }
+    .sheet-pdf-button { width:100%; }
+    .pred-header .sheet-pdf-button { width:auto; }
+    .booklet-pred-action { display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; }
+    #booklet-report { width:min(100%, 210mm); margin:12px auto 32px; padding:clamp(14px,4vw,36px); background:#fff; color:#292420; }
+    .booklet-cover { color:#562423; background:#fdf8ed; border:1px solid #9d7540; outline:1px solid #cdb78d; outline-offset:-9px; aspect-ratio: 2 / 3; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:clamp(20px,6vw,54px); }
+    .booklet-cover-brand { font-weight:700; margin:0; }
+    .booklet-emblem { width:clamp(66px,23%,118px); height:auto; margin:clamp(12px,4vw,32px) 0; }
+    .booklet-cover h1 { font-size:clamp(23px,6vw,40px); line-height:1.6; margin:0; text-wrap:balance; }
+    .booklet-rule { width:48px; border-top:2px solid #9d7540; margin:clamp(14px,4vw,27px) auto; }
+    .booklet-cover-person { font-size:clamp(15px,4vw,23px); font-weight:700; margin:0; overflow-wrap:anywhere; max-width:100%; }
+    .booklet-cover-meta { margin:8px 0 0; font-size:.9em; color:#634f3d; }
+    .booklet-chapter { margin-top:24px; }
+    .booklet-chapter-title { color:#652d26; border-bottom:1px solid #b39871; padding:0 0 5px; margin:0 0 12px; font-size:1.25em; }
+    .booklet-note { margin:0 0 10px; color:#4f504d; }
+    .booklet-detail-heading { font-weight:700; margin:4px 0; }
+    #booklet-report .calc-sheet { border:0; padding:0; }
+    #booklet-report .sheet-upper { padding-top:0; }
+    #booklet-report .sheet-atta-toggle,#booklet-report .sheet-dasa { margin:12px 0 0; padding:8px; }
+    #booklet-report .card { box-shadow:none; }
+    @media print {
+      @page { size:A4 portrait; margin:13mm; }
+      html:has(body.booklet-open), body.booklet-open { width:auto; max-width:none; height:auto; overflow:visible!important; }
+      body.booklet-open > :not(#booklet-preview) { display:none!important; }
+      #booklet-preview:not([hidden]) { position:static; inset:auto; overflow:visible; background:#fff; }
+      .booklet-toolbar { display:none!important; }
+      #booklet-report { width:auto; margin:0; padding:0; font-size:10.5pt; line-height:1.7; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+      .booklet-cover { aspect-ratio:auto; min-height:254mm; padding:17mm; break-inside:avoid; break-after:page; page-break-after:always; }
+      .booklet-cover h1 { font-size:29pt; }
+      .booklet-cover-person { font-size:17pt; }
+      .booklet-emblem { width:30mm; }
+      .booklet-chapter { margin:0 0 6mm; }
+      .booklet-chart { break-inside:avoid; }
+      .booklet-reading-start { break-before:page; page-break-before:always; }
+      .booklet-chapter-title,#booklet-report h3,#booklet-report h4,.booklet-detail-heading { break-after:avoid; }
+      #booklet-report p { orphans:2; widows:2; overflow-wrap:anywhere; }
+      #booklet-report .stack-sm { display:block; }
+      #booklet-report .stack-sm > * + * { margin-top:3mm; }
+      #booklet-report .card { background:#fff; }
+      #booklet-report tr,#booklet-report .sheet-fig { break-inside:avoid; }
+      #booklet-report thead { display:table-header-group; }
+    }
   </style>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./app-icon-192.png" />
@@ -878,6 +927,7 @@
             <p id="sheet-year-change" class="sheet-year-change hidden" aria-live="polite"></p>
             <div id="sheet-body"></div>
           </section>
+          <button type="button" class="sheet-pdf-button" onclick="openChartBooklet()">ဇာတာနှင့် အဟော PDF ထုတ်ရန်</button>
           
           <div hidden class="hidden">
           <div id="chart-overview" class="card"></div>
@@ -1002,7 +1052,7 @@
               <h2 class="pred-title">အဟောများ</h2>
               <div id="pred-subtitle" class="sec-sub"></div>
             </div>
-            <button type="button" onclick="switchMainTab('calc')" class="btn-soft btn-soft-accent">တွက်ကိန်းကြည့်ရန်</button>
+            <div class="booklet-pred-action"><button type="button" onclick="switchMainTab('calc')" class="btn-soft btn-soft-accent">တွက်ကိန်းကြည့်ရန်</button><button type="button" class="sheet-pdf-button" onclick="openChartBooklet()">PDF ထုတ်ရန်</button></div>
           </div>
 
           <label class="pred-focus-select" for="pred-topic">
@@ -1068,6 +1118,15 @@
       </button>
     </nav>
   </div>
+
+
+  <section id="booklet-preview" aria-label="ဇာတာနှင့် အဟော PDF အစမ်းကြည့်ရန်" hidden>
+    <div class="booklet-toolbar">
+      <button type="button" onclick="closeChartBooklet()">နောက်သို့</button>
+      <button type="button" id="booklet-save" class="booklet-save" onclick="printChartBooklet()">PDF သိမ်းရန်</button>
+    </div>
+    <article id="booklet-report" lang="my"></article>
+  </section>
 
   <script>
     // 1. PINCH-TO-ZOOM GUARD
@@ -3723,6 +3782,109 @@ class TraditionalMyanmarCalendar {
       document.getElementById('panel-pawatti').innerHTML = renderSannPredictions(res, false, remedies.pawatti);
       updatePredictionFocus();
     }
+
+
+    let bookletReturnFocus = null;
+    function copyBookletSection(source) {
+      const copy = source.cloneNode(true);
+      copy.classList.remove('hidden');
+      for (const node of [copy, ...copy.querySelectorAll('[id], [role="button"], [aria-controls], [aria-labelledby], [aria-describedby]')]) {
+        for (const attr of ['id','aria-controls','aria-labelledby','aria-describedby','tabindex']) node.removeAttribute(attr);
+        if (node.getAttribute('role') === 'button') node.removeAttribute('role');
+      }
+      copy.querySelectorAll('button,select,input,script').forEach(node => node.remove());
+      copy.querySelectorAll('details').forEach(detail => {
+        const part = document.createElement('div');
+        part.className = detail.className;
+        const label = detail.querySelector('summary');
+        if (label) {
+          const heading = document.createElement('p');
+          heading.className = 'booklet-detail-heading';
+          heading.textContent = label.textContent.trim();
+          label.replaceWith(heading);
+        }
+        part.append(...detail.childNodes);
+        detail.replaceWith(part);
+      });
+      return copy;
+    }
+
+    function openChartBooklet() {
+      const res = currentState.result;
+      if (!res) return;
+      const modal = document.getElementById('booklet-preview');
+      const report = document.getElementById('booklet-report');
+      if (!modal.hidden) return;
+      bookletReturnFocus = document.activeElement;
+      report.innerHTML = `
+        <header class="booklet-cover">
+          <p class="booklet-cover-brand">သာဝတ္ထိဆန်းဗေဒင်</p>
+          <svg class="booklet-emblem" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="55" fill="none" stroke="#9d7540" />
+            <circle cx="60" cy="60" r="49" fill="none" stroke="#c9aa72" stroke-dasharray="1 4" />
+            <path d="M48 36h24v16h24v39H24V52h24z M48 52v39m24-39v39M24 71h72" fill="none" stroke="#652d26" stroke-width="1.4" />
+            <path d="m60 18 5 6-5 6-5-6z" fill="#9d7540" />
+            <circle cx="60" cy="62" r="3" fill="#9d7540" />
+          </svg>
+          <h1>ဇာတာနှင့် အဟောစာတမ်း</h1>
+          <div class="booklet-rule" aria-hidden="true"></div>
+          <p class="booklet-cover-person"></p>
+          <p class="booklet-cover-meta"></p>
+        </header>`;
+      report.querySelector('.booklet-cover-person').textContent = res.input.name;
+      report.querySelector('.booklet-cover-meta').textContent =
+        `ကောဇာ ${toMM(res.input.kozaME)} ခုနှစ် · အသက် ${toMM(res.input.age)} နှစ်`;
+      const addChapter = (title, className = '') => {
+        const section = document.createElement('section');
+        section.className = 'booklet-chapter ' + className;
+        const heading = document.createElement('h2');
+        heading.className = 'booklet-chapter-title';
+        heading.textContent = title;
+        section.append(heading);
+        report.append(section);
+        return section;
+      };
+      const chart = addChapter('ဇာတာတွက်ကိန်း','booklet-chart');
+      const note = document.createElement('p');
+      note.className = 'booklet-note';
+      note.textContent = `${PLANETS[res.atthalag.gyoSar].name}ဂြိုဟ်စား · ${PLANETS[res.atthalag.thetYauk].name}သက်ရောက်`;
+      chart.append(note);
+      const sheet = copyBookletSection(document.getElementById('sheet-body'));
+      const appendix = [...sheet.children].filter(node => node.matches('.sheet-atta-toggle, .sheet-dasa'));
+      appendix.forEach(node => node.remove());
+      sheet.classList.add('calc-sheet');
+      chart.append(sheet);
+      for (const [id, title, className] of [
+        ['panel-mahabote','မဟာဘုတ်အဟော','booklet-reading-start'],
+        ['panel-ajjhatta','အဇ္ဈတ္တအဟော',''],
+        ['panel-pawatti','ပဝတ္တိအဟော','']
+      ]) {
+        addChapter(title,className).append(copyBookletSection(document.getElementById(id)));
+      }
+      if (appendix.length) addChapter('တွက်ကိန်း အသေးစိတ်').append(...appendix);
+      document.body.classList.add('booklet-open');
+      document.querySelector('.app-shell').inert = true;
+      modal.hidden = false;
+      modal.scrollTop = 0;
+      document.getElementById('booklet-save').focus({preventScroll:true});
+    }
+
+    function closeChartBooklet() {
+      document.getElementById('booklet-preview').hidden = true;
+      document.getElementById('booklet-report').replaceChildren();
+      document.querySelector('.app-shell').inert = false;
+      document.body.classList.remove('booklet-open');
+      bookletReturnFocus?.focus({preventScroll:true});
+      bookletReturnFocus = null;
+    }
+
+    function printChartBooklet() {
+      if (!document.getElementById('booklet-preview').hidden) window.print();
+    }
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !document.getElementById('booklet-preview').hidden) closeChartBooklet();
+    });
 
     function updatePredictionFocus() {
       const topic = document.getElementById('pred-topic').value;
