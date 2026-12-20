@@ -620,8 +620,11 @@
     .sheet-towers table { width:100%; border-collapse:collapse; table-layout:fixed; font-variant-numeric:tabular-nums; min-width:0; }
     .sheet-towers th { font-size:10px; color:#455660; padding:1px 0 3px; font-weight:600; }
     .sheet-towers td { text-align:center; padding:1px 0; font-size:15px; height:25px; line-height:1.5; }
-    .sheet-towers tbody tr:nth-child(3) td,
-    .sheet-towers .sheet-zeya tbody tr:nth-child(4) td { border-bottom:1.5px solid #486b80; }
+    .sheet-towers table:not(.sheet-zeya) tbody tr:nth-child(3) td { border-bottom:1.5px solid #486b80; }
+    .sheet-zeya tbody :is(tr:nth-child(3),tr:nth-child(4)) td { position:relative; border-bottom:1.5px solid transparent; }
+    .sheet-zeya tbody :is(tr:nth-child(3),tr:nth-child(4)) td::after { content:""; position:absolute; bottom:-1px; height:1.5px; inset-inline:0; background:#486b80; pointer-events:none; }
+    .sheet-zeya tbody :is(tr:nth-child(3),tr:nth-child(4)) td:first-child::after { inset-inline-end:4px; }
+    .sheet-zeya tbody :is(tr:nth-child(3),tr:nth-child(4)) td:last-child::after { inset-inline-start:4px; }
     .sheet-cord-cell { position:relative; }
     .sheet-cord-mark { position:absolute; z-index:1; pointer-events:none; left:14%; top:-1px; bottom:-1px; width:2px; transform:translateX(-50%); background:currentColor; }
     .sheet-cord-good { color:#165e53; }
