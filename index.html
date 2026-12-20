@@ -2809,7 +2809,8 @@
         cell(r.attaP,r.isNameFirst ? 'sheet-blue' : r.isNameLast ? 'sheet-rose' : r.attaP === birthDay7 ? 'sheet-green' : ''),
         z(r.paraP),
         strength(r.totalStrength),
-        [karakaName(r.paraP), 'sheet-karaka-name'],
+        // Classify this Attha row. Karaka follows Attha, not its companion planet.
+        [karakaName(r.attaP), 'sheet-karaka-name'],
         [r.isLiving ? 'သက်ရှိ' : 'သက်မဲ့', 'sheet-life-kind']
       ]);
       const findNameCord = set => {
