@@ -626,8 +626,9 @@
     .sheet-zeya tbody :is(tr:nth-child(3),tr:nth-child(4)) td::after { content:""; position:absolute; bottom:-1px; height:1.5px; inset-inline:0; background:#486b80; pointer-events:none; }
     .sheet-zeya tbody :is(tr:nth-child(3),tr:nth-child(4)) td:first-child::after { inset-inline-end:4px; }
     .sheet-zeya tbody :is(tr:nth-child(3),tr:nth-child(4)) td:last-child::after { inset-inline-start:4px; }
-    .sheet-zeya tbody { position:relative; }
-    .sheet-zeya-opposition { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; }
+    .sheet-zeya-wrap { position:relative; min-width:0; overflow:hidden; --zeya-row-height:25px; }
+    .sheet-zeya-wrap tbody td { box-sizing:border-box; height:var(--zeya-row-height); line-height:20px; }
+    .sheet-zeya-opposition { position:absolute; inset:auto 0 0; display:block; width:100%; height:calc(7 * var(--zeya-row-height)); overflow:hidden; z-index:1; pointer-events:none; }
     .sheet-zeya-opposition path { vector-effect:non-scaling-stroke; }
     .sheet-cord-cell { position:relative; }
     .sheet-cord-mark { position:absolute; z-index:1; pointer-events:none; left:14%; top:-1px; bottom:-1px; width:2px; transform:translateX(-50%); background:currentColor; }
@@ -2760,9 +2761,9 @@
         if (!lines) return '';
         return `<svg class="sheet-zeya-opposition" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="နာမှ ကောသို့ ဆန့်ကျင်ဂြိုဟ် ဆက်ကြောင်း" fill="none"><defs><marker id="sheet-zeya-tip" markerWidth="4" markerHeight="4" refX="3.4" refY="2" orient="auto"><path d="M .5 .6 L 3.4 2 L .5 3.4" stroke="#922d40" stroke-width="1.1"/></marker></defs>${lines}</svg>`;
       };
-      const table = (title, heads, rows, cord = null, tableClass = '', overlay = '') => `<table${tableClass ? ` class="${tableClass}"` : ''}><caption>${title}</caption><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((row, idx) => `<tr>${row.map(([value,cls], col) => {
+      const table = (title, heads, rows, cord = null, tableClass = '') => `<table${tableClass ? ` class="${tableClass}"` : ''}><caption>${title}</caption><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((row, idx) => `<tr>${row.map(([value,cls], col) => {
         const mark = col === 0 ? cordMark(cord,idx) : '';
-        return `<td class="${mark ? `${cls} sheet-cord-cell`.trim() : cls}">${value}${mark}${idx === 0 && col === 0 ? overlay : ''}</td>`;
+        return `<td class="${mark ? `${cls} sheet-cord-cell`.trim() : cls}">${value}${mark}</td>`;
       }).join('')}</tr>`).join('')}</tbody></table>`;
       const atthaCells = ATTHALAG_GRID.map(p => {
         if (p === null) return ['', ''];
@@ -2785,7 +2786,10 @@
           ${chart('အဋ္ဌလဂ်ခွင်',atthaCells)}
         </div>
         <div class="sheet-towers">
-          ${table('ဇေယျတိုင်',['နာ','ကော'],mula.zeya.map((p,i) => [z(p),z(pawatti.zeya[i])]),null,'sheet-zeya',zeyaOpposition())}
+          <div class="sheet-zeya-wrap">
+            ${table('ဇေယျတိုင်',['နာ','ကော'],mula.zeya.map((p,i) => [z(p),z(pawatti.zeya[i])]),null,'sheet-zeya')}
+            ${zeyaOpposition()}
+          </div>
           ${table('ဂြိုဟ်စား',['အတ္တ','ပရ'],pair(mula.rows),findNameCord(mula))}
           ${table('သက်ရောက်',['အတ္တ','ပရ'],pair(pawatti.rows),findNameCord(pawatti))}
           ${satugumban ? `<p class="sheet-nit-notice">သတိပြုရန် · ${satugumban.level.split(' (', 1)[0]} သင့်နေပါသည်။</p>` : ''}
