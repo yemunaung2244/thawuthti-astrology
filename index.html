@@ -658,6 +658,10 @@
     .sheet-identity { flex:1; min-width:0; }
     .sheet-status { display:flex; flex-wrap:wrap; gap:2px 8px; margin:3px 0 0; font-size:11px; line-height:1.6; font-weight:700; }
     .sheet-status span { min-width:0; }
+    .sheet-period-toggle { appearance:none; border:0; padding:0; background:#fff; font:inherit; cursor:pointer; }
+    .sheet-period-info { margin:4px 0 0; color:#455660; font-size:11px; line-height:1.65; }
+    .calendar-override { color:#922d40; font-size:10px; margin:3px 0 0; }
+    .calendar-reset { justify-self:start; border:1px solid #d7dfe2; border-radius:7px; color:#245778; background:#fff; padding:5px 7px; font:inherit; font-size:11px; cursor:pointer; }
     .sheet-detail { border:1px solid var(--border); border-radius:12px; background:#fff; padding:0 10px 8px; }
     .sheet-detail>summary { cursor:pointer; font-weight:700; padding:9px 0 2px; }
     .sheet-detail .card { margin-top:8px; }
@@ -764,11 +768,12 @@
           <div class="grid-2">
             <div>
               <label class="field-label" for="in-me">မြန်မာမွေးနှစ်</label>
-              <input id="in-me" type="number" inputmode="numeric" class="input-field" min="1250" max="1450" oninput="syncAgeFromYears()" required />
+              <input id="in-me" type="number" inputmode="numeric" class="input-field" min="1250" max="1450" oninput="manualCalendarEdit('me')" required />
+              <p id="override-me" class="calendar-override hidden">လက်ဖြင့်ပြင်ထားသည်</p>
             </div>
             <div>
               <label class="field-label" for="in-weekday">မွေးနေ့နံ</label>
-              <select id="in-weekday" class="input-field">
+              <select id="in-weekday" class="input-field" onchange="manualCalendarEdit('weekday')">
                 <option value="1">တနင်္ဂနွေ (၁)</option>
                 <option value="2">တနင်္လာ (၂)</option>
                 <option value="3">အင်္ဂါ (၃)</option>
@@ -778,25 +783,29 @@
                 <option value="6">သောကြာ (၆)</option>
                 <option value="0">စနေ (၀)</option>
               </select>
+              <p id="override-weekday" class="calendar-override hidden">လက်ဖြင့်ပြင်ထားသည်</p>
             </div>
           </div>
 
           <label class="check-row">
-            <input id="in-pre-thingyan" type="checkbox" onchange="syncFromGregorianDate()" />
+            <input id="in-pre-thingyan" type="checkbox" onchange="overrideThingyanYear(this.checked)" />
             <span>မြန်မာနှစ်ဆန်း ၁ ရက်မတိုင်မီ မွေးဖွားသည်</span>
           </label>
 
           <div class="grid-2">
             <div>
               <label class="field-label" for="in-koza">ကောဇာနှစ်</label>
-              <input id="in-koza" type="number" inputmode="numeric" class="input-field" value="1388" min="1300" max="1450" oninput="syncAgeFromYears()" required />
+              <input id="in-koza" type="number" inputmode="numeric" class="input-field" min="1300" max="1450" oninput="manualCalendarEdit('koza')" required />
+              <p id="override-koza" class="calendar-override hidden">လက်ဖြင့်ပြင်ထားသည်</p>
             </div>
             <div>
               <label class="field-label" for="in-age">အသက်</label>
-              <input id="in-age" type="number" inputmode="numeric" class="input-field" min="1" max="108" required />
+              <input id="in-age" type="number" inputmode="numeric" class="input-field" min="1" max="108" oninput="manualCalendarEdit('age')" required />
+              <p id="override-age" class="calendar-override hidden">လက်ဖြင့်ပြင်ထားသည်</p>
             </div>
           </div>
 
+          <button id="calendar-reset" class="calendar-reset hidden" type="button" onclick="resetCalendarOverrides()">အလိုအလျောက်တန်ဖိုး ပြန်ယူရန်</button>
           <button type="submit" class="btn-primary">ဇာတာတွက်မည်</button>
         </form>
 
@@ -806,6 +815,7 @@
               <div class="sheet-identity">
                 <h2 id="sheet-person" class="sheet-person"></h2>
                 <p id="sheet-status" class="sheet-status"></p>
+                <p id="sheet-period-info" class="sheet-period-info hidden"></p>
               </div>
               <div class="sheet-tools"><button type="button" aria-label="ပြင်မည်" title="ပြင်မည်" onclick="toggleInputForm(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='m14 5 5 5M4 20l5-1 12-12a2 2 0 0 0-4-4L5 15l-1 5z'/></svg></button><button type="button" aria-label="ပုံနှိပ်မည်" title="ပုံနှိပ်မည်" onclick="window.print()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M7 8V3h10v5M7 17H4V9h16v8h-3M7 13h10v8H7z'/><path d='M17 11h1'/></svg></button><button type="button" aria-label="ဇာတာအသစ်" title="ဇာတာအသစ်" onclick="startNewSheetChart()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M12 5v14M5 12h14'/></svg></button><button type="button" aria-label="မှတ်တမ်း" title="မှတ်တမ်း" onclick="switchMainTab('saved')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M3 18V6h7l2 3h9l-3 9H3z'/></svg></button></div>
             </header>
@@ -2804,8 +2814,13 @@
       yearMsg.classList.toggle('hidden', !changed);
       document.getElementById('sheet-person').textContent = input.name;
       document.getElementById('sheet-status').innerHTML = `
-        <span class="sheet-rose">${PLANETS[atthalag.gyoSar].name}ဂြိုဟ်စား</span>
+        <button type="button" class="sheet-rose sheet-period-toggle" aria-expanded="false" aria-controls="sheet-period-info" onclick="toggleChartPeriod(this)">${PLANETS[atthalag.gyoSar].name}ဂြိုဟ်စား ▾</button>
         <span class="sheet-blue">${PLANETS[atthalag.thetYauk].name}သက်ရောက် · ${n(input.age)} နှစ်</span>`;
+      const periodInfo = document.getElementById('sheet-period-info');
+      const remaining = atthalag.gyoSarEndAge + 1;
+      const nextPeriod = ATTHALAG_ORDER[(ATTHALAG_ORDER.indexOf(atthalag.gyoSar) + 1) % ATTHALAG_ORDER.length];
+      periodInfo.textContent = `လက်ရှိကာလ: အသက် ${n(atthalag.gyoSarStartAge)}–${n(atthalag.gyoSarEndAge)} နှစ်။ ` + (remaining <= 108 ? `အသက် ${n(remaining)} နှစ်မှ ${PLANETS[nextPeriod].name}ဂြိုဟ်စား။` : 'လက်ရှိ တွက်နိုင်သည့် အသက်ကန့်သတ်ချက်မှာ ၁၀၈ နှစ်အထိပါ။');
+      periodInfo.classList.add('hidden');
       document.getElementById('sheet-body').innerHTML = `
         <div class="sheet-upper">
           ${chart('မူလမဟာဘုတ်',mapCells(mahabote.map),`${n(input.birthME)} ခု · ${n(mahabote.rem)} ကြွင်း`,mahaboteNameArrow(mahabote.map))}
@@ -2834,6 +2849,7 @@
       currentState.result = null;
       updateKakkinChartContext();
       document.getElementById('in-name').value = '';
+      resetCalendarOverrides();
       document.getElementById('btn-save-top').classList.add('hidden');
       document.getElementById('pred-empty').classList.remove('hidden');
       document.getElementById('pred-content').classList.add('hidden');
@@ -2895,36 +2911,104 @@
       document.getElementById('marital-m').classList.toggle('active', m === 'married');
     }
 
-    function setPeriod(p) {
+    const calendarOverrides = new Set();
+    const calendarKeys = ['me','weekday','koza','age'];
+
+    function setPeriod(p, refresh = true) {
       currentState.period = p;
       document.getElementById('period-am').classList.toggle('active', p === 'am');
       document.getElementById('period-pm').classList.toggle('active', p === 'pm');
-      const wd = document.getElementById('in-weekday');
-      if (wd.value === '4' && p === 'pm') wd.value = '8';
-      if (wd.value === '8' && p === 'am') wd.value = '4';
+      if (refresh) syncFromGregorianDate();
     }
 
-    function syncFromGregorianDate() {
-      const dateStr = document.getElementById('in-date').value;
-      if (!dateStr) return;
-      const parts = dateStr.split('-').map(Number);
-      const d = new Date(parts[0], parts[1] - 1, parts[2]);
-      if (isNaN(d.getTime())) return;
-      const jsDay = d.getDay();
-      let mmDay = jsDay === 6 ? 0 : jsDay + 1;
-      if (mmDay === 4 && currentState.period === 'pm') mmDay = 8;
-      document.getElementById('in-weekday').value = String(mmDay);
-      const preCheck = document.getElementById('in-pre-thingyan');
-      const isBeforeApr17 = (parts[1] < 4) || (parts[1] === 4 && parts[2] < 17);
-      if (document.activeElement !== preCheck) preCheck.checked = isBeforeApr17;
-      document.getElementById('in-me').value = parts[0] - (preCheck.checked ? 639 : 638);
-      syncAgeFromYears();
+    /*
+     * MIT License
+     * 
+     * Copyright (c) 2018 Yan Naing Aye
+     * 
+     * Permission is hereby granted, free of charge, to any person obtaining a copy
+     * of this software and associated documentation files (the "Software"), to deal
+     * in the Software without restriction, including without limitation the rights
+     * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+     * copies of the Software, and to permit persons to whom the Software is
+     * furnished to do so, subject to the following conditions:
+     * 
+     * The above copyright notice and this permission notice shall be included in all
+     * copies or substantial portions of the Software.
+     * 
+     * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+     * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+     * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+     * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+     * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+     * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+     * SOFTWARE.
+     * Myanmar New Year rule adapted from Yan Naing Aye's mmcal
+     * Thingyan Calculator (html/Thingyan.htm): New Year day = round(Atat) + 1.
+     */
+    function calendarDate(dateStr) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+      const date = new Date(dateStr+'T00:00:00Z');
+      if (Number.isNaN(date.getTime()) || date.toISOString().slice(0,10) !== dateStr) return null;
+      const civil = date.getUTCFullYear();
+      const julianDay = Math.floor(date.getTime()/86400000) + 2440588;
+      const candidate = civil - 638;
+      const newYearDay = Math.round((1577917828/4320000)*candidate + 1954168.050623) + 1;
+      const beforeNewYear = julianDay < newYearDay;
+      return { civil, year:candidate - Number(beforeNewYear), weekday:(date.getUTCDay()+1)%7, beforeNewYear };
+    }
+
+    function yangonCivilDate(now = new Date()) {
+      const vals = Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
+        timeZone:'Asia/Yangon',year:'numeric',month:'2-digit',day:'2-digit'
+      }).formatToParts(now).map(({type,value})=>[type,value]));
+      return `${vals.year}-${vals.month}-${vals.day}`;
+    }
+
+    function refreshCalendarBadges() {
+      calendarKeys.forEach(key => document.getElementById(`override-${key}`).classList.toggle('hidden',!calendarOverrides.has(key)));
+      document.getElementById('calendar-reset').classList.toggle('hidden',calendarOverrides.size===0);
     }
 
     function syncAgeFromYears() {
+      if (calendarOverrides.has('age')) return;
       const me = Number(document.getElementById('in-me').value);
       const koza = Number(document.getElementById('in-koza').value);
-      if (me && koza && koza >= me) document.getElementById('in-age').value = Math.max(1, koza - me);
+      document.getElementById('in-age').value = me && koza && koza >= me ? String(Math.max(1,koza-me)) : '';
+    }
+
+    function syncFromGregorianDate() {
+      const birth = calendarDate(document.getElementById('in-date').value);
+      const now = calendarDate(yangonCivilDate());
+      if (!calendarOverrides.has('koza') && now) document.getElementById('in-koza').value = String(now.year);
+      if (!calendarOverrides.has('me')) document.getElementById('in-me').value = birth ? String(birth.year) : '';
+      if (birth && !calendarOverrides.has('weekday')) {
+        const wd = birth.weekday === 4 && currentState.period === 'pm' ? 8 : birth.weekday;
+        document.getElementById('in-weekday').value = String(wd);
+      }
+      const preCheck = document.getElementById('in-pre-thingyan');
+      preCheck.disabled = !birth;
+      preCheck.checked = !!birth && Number(document.getElementById('in-me').value) === birth.civil-639;
+      syncAgeFromYears();
+      refreshCalendarBadges();
+    }
+
+    function manualCalendarEdit(key) {
+      if (!calendarKeys.includes(key)) return;
+      calendarOverrides.add(key);
+      syncFromGregorianDate();
+    }
+
+    function overrideThingyanYear(before) {
+      const birth = calendarDate(document.getElementById('in-date').value);
+      if (!birth) return;
+      document.getElementById('in-me').value = String(birth.civil-(before ? 639 : 638));
+      manualCalendarEdit('me');
+    }
+
+    function resetCalendarOverrides() {
+      calendarOverrides.clear();
+      syncFromGregorianDate();
     }
 
     function toggleInputForm(show) {
@@ -2954,6 +3038,13 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    function toggleChartPeriod(button) {
+      const panel = document.getElementById('sheet-period-info');
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded',String(open));
+      panel.classList.toggle('hidden',!open);
+    }
+
     function toggleZeyaExplanation(button) {
       const el = document.getElementById('sheet-zeya-explain');
       if (!el) return;
@@ -2980,6 +3071,11 @@
       if (prev.atthalag.thetYauk !== next.atthalag.thetYauk) updates.push('သက်ရောက်');
       document.getElementById('in-koza').value = String(input.kozaME);
       document.getElementById('in-age').value = String(input.age);
+      const currentYear = calendarDate(yangonCivilDate())?.year;
+      if (input.kozaME === currentYear) calendarOverrides.delete('koza');
+      else calendarOverrides.add('koza');
+      if (input.age !== Math.max(1,input.kozaME-input.birthME)) calendarOverrides.add('age');
+      refreshCalendarBadges();
       showCalculatedChart(input, next, updates.length ? `ပြောင်းသွားသည်: ${updates.join('၊ ')}` : '');
     }
 
@@ -3138,13 +3234,25 @@
       switchCalcMode('birth');
       document.getElementById('in-name').value = inp.name;
       document.getElementById('in-date').value = inp.birthDate || '';
-      document.getElementById('in-me').value = inp.birthME;
-      document.getElementById('in-weekday').value = String(inp.weekday);
-      document.getElementById('in-koza').value = inp.kozaME;
-      document.getElementById('in-age').value = inp.age;
       setGender(inp.gender);
       setMarital(inp.marital || 'single');
-      setPeriod(inp.period || 'am');
+      setPeriod(inp.period || 'am', false);
+      calendarOverrides.clear();
+      const birth = calendarDate(inp.birthDate || '');
+      const now = calendarDate(yangonCivilDate());
+      const weekday = birth && birth.weekday === 4 && inp.period === 'pm' ? 8 : birth?.weekday;
+      const autoAge = Math.max(1,inp.kozaME-inp.birthME);
+      for (const [key, saved, automatic] of [
+        ['me',inp.birthME,birth?.year], ['weekday',inp.weekday,weekday],
+        ['koza',inp.kozaME,now?.year], ['age',inp.age,autoAge]
+      ]) {
+        document.getElementById('in-'+key).value = String(saved);
+        if (saved !== automatic) calendarOverrides.add(key);
+      }
+      const preCheck = document.getElementById('in-pre-thingyan');
+      preCheck.disabled = !birth;
+      preCheck.checked = !!birth && inp.birthME === birth.civil-639;
+      refreshCalendarBadges();
       handleCalculate();
       switchMainTab('calc');
     }
