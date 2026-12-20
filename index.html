@@ -217,20 +217,6 @@
       margin: 0;
     }
 
-    .rule-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--ink-muted);
-      background: #FFFFFF;
-      padding: 8px 12px;
-      border-radius: 11px;
-      border: 1px solid #DCE3E7;
-    }
-
-    .rule-strip strong { color: var(--accent); font-weight: 600; }
 
     .btn-primary {
       width: 100%;
@@ -565,7 +551,6 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    .name-preview { font-size: 12px; color: var(--ink-muted); margin-top: 4px; }
     .empty-box { text-align: center; padding: 28px 18px; color: var(--ink-muted); font-size: 14px; }
   
     .mode-bar {
@@ -697,8 +682,7 @@
         <form id="calc-form" class="card stack" onsubmit="handleCalculate(event)">
           <div>
             <label class="field-label" for="in-name">အမည်</label>
-            <input id="in-name" type="text" class="input-field" placeholder="ဥပမာ - ကိုဇော်မင်း (သို့) မနွယ်နီ" autocomplete="off" oninput="previewNamePlanets()" required />
-            <div id="name-preview" class="name-preview hidden"></div>
+            <input id="in-name" type="text" class="input-field" autocomplete="off" required />
           </div>
 
           <div class="grid-2">
@@ -720,11 +704,11 @@
 
           <div class="grid-2">
             <div>
-              <label class="field-label" for="in-date">မွေးသက္ကရာဇ် (ခရစ်နှစ်)</label>
+              <label class="field-label" for="in-date">မွေးရက်စွဲ (ခရစ်နှစ်)</label>
               <input id="in-date" type="date" class="input-field" onchange="syncFromGregorianDate()" required />
             </div>
             <div>
-              <label class="field-label">မွေးချိန် (မနက် / ညနေ)</label>
+              <label class="field-label">မွေးချိန်</label>
               <div class="seg-group">
                 <button type="button" id="period-am" class="seg-btn active" onclick="setPeriod('am')">မနက်</button>
                 <button type="button" id="period-pm" class="seg-btn" onclick="setPeriod('pm')">ညနေ</button>
@@ -754,7 +738,7 @@
 
           <label class="check-row">
             <input id="in-pre-thingyan" type="checkbox" onchange="syncFromGregorianDate()" />
-            <span>သင်္ကြန်မတိုင်မီ (နှစ်ဆန်း ၁ ရက်မတိုင်မီ) မွေးဖွားသည်</span>
+            <span>မြန်မာနှစ်ဆန်း ၁ ရက်မတိုင်မီ မွေးဖွားသည်</span>
           </label>
 
           <div class="grid-2">
@@ -766,11 +750,6 @@
               <label class="field-label" for="in-age">အသက်</label>
               <input id="in-age" type="number" inputmode="numeric" class="input-field" min="1" max="108" required />
             </div>
-          </div>
-
-          <div class="rule-strip">
-            <span>(၂၊ ၅) အတွဲ စည်းမျဉ်း</span>
-            <strong id="period-rule-badge">မနက်ပိုင်း → ဂဗ္ဘေ (ဓာတ်မိတ်စစ်)</strong>
           </div>
 
           <button type="submit" class="btn-primary">ဇာတာတွက်မည်</button>
@@ -2670,7 +2649,6 @@
       currentState.result = null;
       updateKakkinChartContext();
       document.getElementById('in-name').value = '';
-      document.getElementById('name-preview').classList.add('hidden');
       document.getElementById('btn-save-top').classList.add('hidden');
       document.getElementById('pred-empty').classList.remove('hidden');
       document.getElementById('pred-content').classList.add('hidden');
@@ -2736,18 +2714,9 @@
       currentState.period = p;
       document.getElementById('period-am').classList.toggle('active', p === 'am');
       document.getElementById('period-pm').classList.toggle('active', p === 'pm');
-      document.getElementById('period-rule-badge').textContent = p === 'am' ? 'မနက်ပိုင်း → ဂဗ္ဘေ (ဓာတ်မိတ်စစ်)' : 'ညနေပိုင်း → ခေမာ (အပြင်ရန်စစ်)';
       const wd = document.getElementById('in-weekday');
       if (wd.value === '4' && p === 'pm') wd.value = '8';
       if (wd.value === '8' && p === 'am') wd.value = '4';
-    }
-
-    function previewNamePlanets() {
-      const info = parseBurmeseName(document.getElementById('in-name').value);
-      const box = document.getElementById('name-preview');
-      if (!info) { box.classList.add('hidden'); return; }
-      box.classList.remove('hidden');
-      box.innerHTML = `အရင်း: <strong>${info.firstChar}</strong> (${PLANETS[info.firstPlanet].name} ${toMM(info.firstPlanet)}) • အဖျား: <strong>${info.lastChar}</strong> (${PLANETS[info.lastPlanet].name} ${toMM(info.lastPlanet)})`;
     }
 
     function syncFromGregorianDate() {
@@ -2873,7 +2842,6 @@
       setGender(inp.gender);
       setMarital(inp.marital || 'single');
       setPeriod(inp.period || 'am');
-      previewNamePlanets();
       handleCalculate();
       switchMainTab('calc');
     }
