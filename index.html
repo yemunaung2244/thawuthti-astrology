@@ -603,7 +603,8 @@
     .sheet-namakkhara { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:21px; margin-top:2px; }
     .sheet-namakkhara > span { display:grid; place-items:center; border-bottom:1.5px solid #486b80; min-width:0; font-size:14px; line-height:1; }
     .sheet-namakkhara { position:relative; }
-    .sheet-namakkhara .sheet-name-arrow { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+    .sheet-grid:has(>.sheet-name-arrow) { position:relative; }
+    .sheet-grid .sheet-name-arrow,.sheet-namakkhara .sheet-name-arrow { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
     .sheet-name-arrow path,.sheet-name-arrow circle { vector-effect:non-scaling-stroke; }
     .sheet-name-arrow .arrow-halo { stroke:#fff; stroke-width:3.6; }
     .sheet-name-arrow .arrow-ink { stroke:#963e25; stroke-width:1.4; }
@@ -2628,11 +2629,43 @@
       const { input, mahabote, atthalag, mula, pawatti, birthDay7, satugumban } = res;
       const order = [null, 'adhipati', null, 'ahtun', 'thaik', 'yaza', 'marana', 'binga', 'puti'];
       const n = value => Number.isInteger(value) ? toMM(value) : '·';
-      const chart = (title, cells, note = '') => `<figure class="sheet-fig"><h3>${title}</h3><div class="sheet-grid">${cells.map(([value,cls]) => `<span class="${cls || (value === '' ? 'blank' : '')}">${value}</span>`).join('')}</div>${note ? `<figcaption class="sheet-note">${note}</figcaption>` : ''}</figure>`;
+      const chart = (title, cells, note = '', overlay = '') => `<figure class="sheet-fig"><h3>${title}</h3><div class="sheet-grid">${cells.map(([value,cls]) => `<span class="${cls || (value === '' ? 'blank' : '')}">${value}</span>`).join('')}${overlay}</div>${note ? `<figcaption class="sheet-note">${note}</figcaption>` : ''}</figure>`;
       const mapCells = map => order.map(id => {
         const p = id === null ? null : map[id];
         return p === null ? ['', ''] : [n(p), p === birthDay7 ? 'sheet-green' : ''];
       });
+      const mahaboteNameArrow = map => {
+        const name = res.nameInfo;
+        if (!name) return '';
+        const from = order.findIndex(id => id !== null && map[id] === name.firstPlanet7);
+        const to = order.findIndex(id => id !== null && map[id] === name.lastPlanet7);
+        if (from < 0 || to < 0) return '';
+        const y = i => (Math.floor(i/3)+.5)*27;
+        const x = i => (i%3+.5)*100/3;
+        const sx = x(from), sy = y(from), tx = x(to), ty = y(to);
+        let d, tip, sign, dot;
+        if (from === to) {
+          sign = sx < 67 ? 1 : -1;
+          dot = [sx+sign*7,sy-4];
+          tip = [sx+sign*7,sy+4];
+          d = `M ${dot.join(' ')} C ${sx+sign*19} ${sy-9}, ${sx+sign*19} ${sy+9}, ${tip.join(' ')}`;
+        } else {
+          const toward = sx === tx ? (sx < 67 ? 1 : -1) : Math.sign(tx-sx);
+          sign = sx === tx ? toward : -toward;
+          dot = [sx+7*toward,sy];
+          tip = [tx+7*sign,ty];
+          if (sy === ty && Math.abs(from-to) === 1) {
+            d = `M ${dot.join(' ')} H ${tip[0]}`;
+          } else {
+            const laneA = sx+(50/3)*toward, laneB = tx+(50/3)*sign;
+            const laneY = sy < 60 ? sy+13.5 : sy-13.5;
+            d = `M ${dot.join(' ')} H ${laneA} V ${laneY} H ${laneB} V ${ty} H ${tip[0]}`;
+          }
+        }
+        d += ` M ${tip[0]+sign*4} ${tip[1]-3} L ${tip.join(' ')} L ${tip[0]+sign*4} ${tip[1]+3}`;
+        const label = `အမည်အရင်းနံ ${n(name.firstPlanet7)} မှ အဖျားနံ ${n(name.lastPlanet7)} သို့`;
+        return `<svg class="sheet-name-arrow sheet-mahabote-name-arrow" viewBox="0 0 100 81" preserveAspectRatio="none" role="img" aria-label="${label}" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="arrow-halo" d="${d}"/><path class="arrow-ink" d="${d}"/><circle cx="${dot[0]}" cy="${dot[1]}" r="1.6" fill="#963e25"/></svg>`;
+      };
       const remainder = value => ((value % 7) + 7) % 7;
       const mapFromRemainder = rem => {
         const start = MAHABOTE_ORDER.indexOf(rem);
@@ -2742,9 +2775,9 @@
         <span class="sheet-blue">${PLANETS[atthalag.thetYauk].name}သက်ရောက် · ${n(input.age)} နှစ်</span>`;
       document.getElementById('sheet-body').innerHTML = `
         <div class="sheet-upper">
-          ${chart('မူလမဟာဘုတ်',mapCells(mahabote.map),`${n(input.birthME)} ခု · ${n(mahabote.rem)} ကြွင်း`)}
-          ${chart('အသက်မဟာဘုတ်',mapCells(ageMap),`${n(input.age)} နှစ် · ${n(ageRem)} ကြွင်း`)}
-          ${chart('ကောဇာမဟာဘုတ်',mapCells(kozaMap),`${n(input.kozaME)} ခု · ${n(yRem)} ကြွင်း`)}
+          ${chart('မူလမဟာဘုတ်',mapCells(mahabote.map),`${n(input.birthME)} ခု · ${n(mahabote.rem)} ကြွင်း`,mahaboteNameArrow(mahabote.map))}
+          ${chart('အသက်မဟာဘုတ်',mapCells(ageMap),`${n(input.age)} နှစ် · ${n(ageRem)} ကြွင်း`,mahaboteNameArrow(ageMap))}
+          ${chart('ကောဇာမဟာဘုတ်',mapCells(kozaMap),`${n(input.kozaME)} ခု · ${n(yRem)} ကြွင်း`,mahaboteNameArrow(kozaMap))}
         </div>
         <div class="sheet-middle">
           ${namakkharaChart('မူ',input.birthME)}
