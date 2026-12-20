@@ -640,24 +640,17 @@
     .sheet-zeya-wrap tbody td { box-sizing:border-box; height:var(--zeya-row-height); line-height:20px; }
     .sheet-zeya-opposition { position:absolute; inset:auto 0 0; display:block; width:100%; height:calc(7 * var(--zeya-row-height)); overflow:hidden; z-index:1; pointer-events:none; }
     .sheet-zeya-opposition path { vector-effect:non-scaling-stroke; }
-    .sheet-towers .sheet-strength { font-size:11px; font-weight:700; white-space:nowrap; }
-    .sheet-strength--pos { color:#165e53; }
-    .sheet-strength--neg { color:#922d40; }
-    .sheet-strength--zero { color:#455660; }
-    .sheet-karaka-table th:nth-child(1),.sheet-karaka-table th:nth-child(2) { width:15%; }
-    .sheet-karaka-table th:nth-child(3) { width:16%; }
-    .sheet-karaka-table th:nth-child(4) { width:28%; }
-    .sheet-karaka-table th:nth-child(5) { width:26%; }
-    .sheet-towers .sheet-karaka-name,.sheet-towers .sheet-life-kind { font-size:10px; line-height:1.35; color:#455660; overflow-wrap:anywhere; }
-    .sheet-towers .sheet-life-kind { font-weight:600; }
-    @media (max-width:600px) {
-      .sheet-towers { grid-template-columns:minmax(0,.62fr) repeat(2,minmax(0,1.19fr)); }
-      .sheet-towers th { height:24px; box-sizing:border-box; line-height:1.2; overflow-wrap:anywhere; }
-      .sheet-towers td { height:30px; box-sizing:border-box; }
-      .sheet-towers .sheet-zeya-wrap { --zeya-row-height:30px; }
-      .sheet-towers .sheet-strength { font-size:10px; }
-      .sheet-towers .sheet-cord-mark,.sheet-towers .sheet-cord-loop { left:7%; }
-    }
+    .sheet-atta-details { width:100%; margin-top:16px; table-layout:fixed; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+    .sheet-atta-details caption { padding:0 0 5px; color:#192329; font-size:13px; font-weight:700; line-height:1.65; text-align:left; }
+    .sheet-atta-details th,.sheet-atta-details td { padding:4px 3px; border-bottom:1px solid #d7dfe2; text-align:center; color:#455660; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+    .sheet-atta-details thead th:first-child,.sheet-atta-details thead th:nth-child(2) { width:17%; }
+    .sheet-atta-details thead th:nth-child(3) { width:36%; }
+    .sheet-atta-details .sheet-detail-group { text-align:left; color:#192329; border-top:1.5px solid #486b80; }
+    .sheet-atta-details .sheet-detail-planet,.sheet-atta-details .sheet-strength { font-weight:700; }
+    .sheet-atta-details .sheet-strength { white-space:nowrap; }
+    .sheet-atta-details .sheet-strength--pos { color:#165e53; }
+    .sheet-atta-details .sheet-strength--neg { color:#922d40; }
+    .sheet-atta-details tr { break-inside:avoid; }
     .sheet-cord-cell { position:relative; }
     .sheet-cord-mark { position:absolute; z-index:1; pointer-events:none; left:14%; top:-1px; bottom:-1px; width:2px; transform:translateX(-50%); background:currentColor; }
     .sheet-cord-good { color:#165e53; }
@@ -2807,7 +2800,10 @@
       const karakaName = planet => KARAKA_LIST[getKarakaIdxForPlanet(baseKarakaDay,planet)]?.name || '·';
       const pair = rows => rows.map(r => [
         cell(r.attaP,r.isNameFirst ? 'sheet-blue' : r.isNameLast ? 'sheet-rose' : r.attaP === birthDay7 ? 'sheet-green' : ''),
-        z(r.paraP),
+        z(r.paraP)
+      ]);
+      const detailRows = rows => rows.map(r => [
+        [n(r.attaP), 'sheet-detail-planet'],
         strength(r.totalStrength),
         // Classify this Attha row. Karaka follows Attha, not its companion planet.
         [karakaName(r.attaP), 'sheet-karaka-name'],
@@ -2854,6 +2850,9 @@
         const mark = col === 0 ? cordMark(cord,idx) : '';
         return `<td class="${mark ? `${cls} sheet-cord-cell`.trim() : cls}">${value}${mark}</td>`;
       }).join('')}</tr>`).join('')}</tbody></table>`;
+      const detailGroup = (label, rows) => `<tbody><tr><th class="sheet-detail-group" scope="rowgroup" colspan="4">${label}</th></tr>${detailRows(rows).map(row =>
+        `<tr><th class="${row[0][1]}" scope="row">${row[0][0]}</th>${row.slice(1).map(([value, cls]) => `<td class="${cls}">${value}</td>`).join('')}</tr>`
+      ).join('')}</tbody>`;
       const atthaCells = ATTHALAG_GRID.map(p => {
         if (p === null) return ['', ''];
         const isGyoSar = p === atthalag.gyoSar, isThetYauk = p === atthalag.thetYauk;
@@ -2891,11 +2890,17 @@
             ${zeyaOpposition()}
             ${zeyaExplanation ? '<button type="button" class="sheet-zeya-opposition-hit" aria-label="ဆန့်ကျင်မြား ရှင်းလင်းချက်" aria-expanded="false" aria-controls="sheet-zeya-explain" onclick="toggleZeyaExplanation(this)"></button>' : ''}
           </div>
-          ${table('ဂြိုဟ်စား',['အတ္တ','ပရ','အား','ကာရက','အမျိုး'],pair(mula.rows),findNameCord(mula),'sheet-karaka-table')}
-          ${table('သက်ရောက်',['အတ္တ','ပရ','အား','ကာရက','အမျိုး'],pair(pawatti.rows),findNameCord(pawatti),'sheet-karaka-table')}
+          ${table('ဂြိုဟ်စား',['အတ္တ','ပရ'],pair(mula.rows),findNameCord(mula))}
+          ${table('သက်ရောက်',['အတ္တ','ပရ'],pair(pawatti.rows),findNameCord(pawatti))}
           ${zeyaExplanation ? `<p id="sheet-zeya-explain" class="sheet-zeya-explain hidden">${zeyaExplanation}</p>` : ''}
           ${satugumban ? `<p class="sheet-nit-notice">သတိပြုရန် · ${satugumban.level.split(' (', 1)[0]} သင့်နေပါသည်။</p>` : ''}
-        </div>`;
+        </div>
+        <table class="sheet-atta-details">
+          <caption>အတ္တတိုင် အသေးစိတ်</caption>
+          <thead><tr><th scope="col">အတ္တ</th><th scope="col">အား</th><th scope="col">ကာရက</th><th scope="col">အမျိုး</th></tr></thead>
+          ${detailGroup('ဂြိုဟ်စား', mula.rows)}
+          ${detailGroup('သက်ရောက်', pawatti.rows)}
+        </table>`;
     }
 
     function startNewSheetChart() {
