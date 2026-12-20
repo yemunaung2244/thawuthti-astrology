@@ -651,6 +651,15 @@
     .sheet-atta-details .sheet-strength--pos { color:#165e53; }
     .sheet-atta-details .sheet-strength--neg { color:#922d40; }
     .sheet-atta-details tr { break-inside:avoid; }
+    .sheet-dasa { margin-top:16px; padding:8px 9px; border:1px solid #d7dfe2; border-radius:8px; }
+    .sheet-dasa summary { color:#192329; font-size:13px; font-weight:700; line-height:1.65; cursor:pointer; }
+    .sheet-dasa p { margin:6px 0; color:#455660; font-size:11px; line-height:1.65; }
+    .sheet-dasa table { margin-top:6px; }
+    .sheet-dasa thead th:first-child { width:26%; }
+    .sheet-dasa thead th:nth-child(2) { width:37%; }
+    .sheet-dasa time { display:block; white-space:nowrap; font-size:11px; }
+    .sheet-dasa time span { display:block; }
+    .sheet-dasa tbody tr[aria-current="true"] > * { background:#edf6f3; color:#165e53; font-weight:700; }
     .sheet-cord-cell { position:relative; }
     .sheet-cord-mark { position:absolute; z-index:1; pointer-events:none; left:14%; top:-1px; bottom:-1px; width:2px; transform:translateX(-50%); background:currentColor; }
     .sheet-cord-good { color:#165e53; }
@@ -2694,6 +2703,55 @@
     }
 
 
+    // AstroK Pro M-Sann splits the annual transit into eight 45.625-day periods.
+    // Use Yangon civil time with a stable midnight anniversary when birth time
+    // is only known as AM/PM. Use the whole month/day to choose the anniversary.
+    const DASA_CIVIL_DAY = 86400000;
+    const DASA_PERIOD_MS = 45 * DASA_CIVIL_DAY + 15 * 3600000;
+    const DASA_ZONE = 'Asia/Yangon';
+    function calculateAnnualDasa(input, thetYauk, now = new Date()) {
+      const date = input.birthDate;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return null;
+      const [by,bm,bd] = date.split('-').map(Number);
+      const birth = new Date(Date.UTC(by,bm-1,bd));
+      if (birth.getUTCFullYear() !== by || birth.getUTCMonth() !== bm-1 || birth.getUTCDate() !== bd) return null;
+      const today = yangonCivilDate(now);
+      const todayME = calendarDate(today)?.year;
+      const [year, month, day] = today.split('-').map(Number);
+      const hourMinute = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+        timeZone:DASA_ZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+      }).formatToParts(now).map(({type,value})=>[type,value]));
+      const delta = Number.isInteger(input.kozaME) && todayME ? input.kozaME - todayME : 0;
+      const refYear = year + delta;
+      const lastDay = new Date(Date.UTC(refYear,month,0)).getUTCDate();
+      const reference = Date.UTC(refYear,month-1,Math.min(day,lastDay),Number(hourMinute.hour),Number(hourMinute.minute));
+      const anniversary = y => Date.UTC(y,bm-1,bd); // 29 Feb rolls to 1 Mar in a common year.
+      const start = reference < anniversary(refYear) ? anniversary(refYear-1) : anniversary(refYear);
+      const first = ATTHALAG_ORDER.indexOf(thetYauk);
+      if (start < birth.getTime() || first < 0) return null;
+      return ATTHALAG_ORDER.map((_,i)=>{
+        const from = start + DASA_PERIOD_MS * i, until = from + DASA_PERIOD_MS;
+        return { planet:ATTHALAG_ORDER[(first+i)%8], from, until, active:reference >= from && reference < until };
+      });
+    }
+
+    function renderAnnualDasa(input, thetYauk) {
+      const periods = calculateAnnualDasa(input,thetYauk);
+      const time = value => {
+        // Epoch values above represent civil fields, not UTC instants.
+        const [date,clock] = new Date(value).toISOString().split('T');
+        return `<time datetime="${date}T${clock.slice(0,5)}+06:30">${toMM(date.split('-').reverse().join('/'))}<span>${toMM(clock.slice(0,5))}</span></time>`;
+      };
+      return `<details class="sheet-dasa">
+        <summary>၄၅ ရက်ဒသာ · သက်ရောက်အန္တရဒသာ</summary>
+        ${periods ? `<p>သက်ရောက်ဂြိုဟ်မှ စ၍ တစ်ပိုင်းလျှင် ၄၅ ရက် ၁၅ နာရီ။ နှစ်ပတ်လည်မွေးရက် ၀၀:၀၀ မှ စတွက်ထားပါသည် (မြန်မာစံတော်ချိန်)။</p>
+        <table class="sheet-atta-details">
+          <thead><tr><th scope="col">ဒသာဂြိုဟ်</th><th scope="col">စချိန်</th><th scope="col">ပြောင်းချိန်</th></tr></thead>
+          <tbody>${periods.map(p=>`<tr${p.active?' aria-current="true"':''}><th scope="row">${PLANETS[p.planet].name}</th><td>${time(p.from)}</td><td>${time(p.until)}</td></tr>`).join('')}</tbody>
+        </table>` : '<p>ဒသာတွက်ရန် ခရစ်နှစ် မွေးရက်အပြည့်အစုံနှင့် သက်ရောက်နှစ် လိုအပ်ပါသည်။</p>'}
+      </details>`;
+    }
+
     function renderCompactSheet(res, changed = '') {
       const { input, mahabote, atthalag, mula, pawatti, birthDay7, satugumban } = res;
       const order = [null, 'adhipati', null, 'ahtun', 'thaik', 'yaza', 'marana', 'binga', 'puti'];
@@ -2900,7 +2958,8 @@
           <thead><tr><th scope="col">အတ္တ</th><th scope="col">အား</th><th scope="col">ကာရက</th><th scope="col">အမျိုး</th></tr></thead>
           ${detailGroup('ဂြိုဟ်စား', mula.rows)}
           ${detailGroup('သက်ရောက်', pawatti.rows)}
-        </table>`;
+        </table>
+        ${renderAnnualDasa(input, atthalag.thetYauk)}`;
     }
 
     function startNewSheetChart() {
