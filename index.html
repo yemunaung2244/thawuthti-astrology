@@ -600,6 +600,12 @@
     .sheet-grid span.blank { color:transparent; }
     .sheet-namakkhara { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:21px; margin-top:2px; }
     .sheet-namakkhara > span { display:grid; place-items:center; border-bottom:1.5px solid #486b80; min-width:0; font-size:14px; line-height:1; }
+    .sheet-namakkhara { position:relative; }
+    .sheet-namakkhara .sheet-name-arrow { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+    .sheet-name-arrow path,.sheet-name-arrow circle { vector-effect:non-scaling-stroke; }
+    .sheet-name-arrow .arrow-halo { stroke:#fff; stroke-width:3.6; }
+    .sheet-name-arrow .arrow-ink { stroke:#963e25; stroke-width:1.4; }
+    .sheet-name-route { color:#963e25; font-size:10px; margin:3px 0 0; line-height:1.6; }
     .sheet-namakkhara > span:first-child { grid-column:1/-1; }
     .sheet-namakkhara > span:nth-child(even) { border-right:1.5px solid #486b80; }
     .sheet-namakkhara > span:nth-last-child(-n+2) { border-bottom:0; }
@@ -2615,13 +2621,46 @@
       // The alternating placement rises from the lowest right/left pair.
       const namakkharaOffsets = [0, 6, 5, 4, 3, 2, 1]; // top, then left/right pairs
       const namakkharaLabels = ['တိုင်ထိပ်', 'လက်ဝဲ ၁', 'လက်ယာ ၁', 'လက်ဝဲ ၂', 'လက်ယာ ၂', 'လက်ဝဲ ၃', 'လက်ယာ ၃'];
+      const namakkharaArrow = (from, to) => {
+        if (from < 0 || to < 0) return '';
+        const points = [[50,10.5],[25,31.5],[75,31.5],[25,52.5],[75,52.5],[25,73.5],[75,73.5]];
+        const [sx, sy] = points[from], [tx, ty] = points[to];
+        let path, head, dot;
+        if (from === to) {
+          path = `M ${sx+10} ${sy-4} C ${sx+24} ${sy-8}, ${sx+24} ${sy+8}, ${sx+10} ${sy+4}`;
+          head = `M ${sx+14} ${sy+2} L ${sx+10} ${sy+4} L ${sx+13} ${sy+7}`;
+          dot = [sx+10,sy-4];
+        } else if (to === 0) {
+          const sign = Math.sign(50-sx);
+          dot = [sx+sign*9,sy];
+          path = `M ${dot.join(' ')} H 50 V 18`;
+          head = 'M 46 22 L 50 18 L 54 22';
+        } else {
+          const lane = sx === tx ? (sx === 25 ? 8 : 92) : 50;
+          const sign = Math.sign(lane-tx);
+          const tip = tx+sign*9;
+          dot = from === 0 ? [50,18] : [sx+Math.sign(lane-sx)*9,sy];
+          path = `M ${dot.join(' ')} H ${lane} V ${ty} H ${tip}`;
+          head = `M ${tip+sign*4} ${ty-3} L ${tip} ${ty} L ${tip+sign*4} ${ty+3}`;
+        }
+        const d = path+' '+head;
+        return `<svg class="sheet-name-arrow" viewBox="0 0 100 84" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="arrow-halo" d="${d}"/><path class="arrow-ink" d="${d}"/><circle cx="${dot[0]}" cy="${dot[1]}" r="1.6" fill="#963e25"/></svg>`;
+      };
       const namakkharaChart = (title, year) => {
         const top = remainder(year - 1);
-        const cells = namakkharaOffsets.map((offset, i) => {
-          const p = remainder(top + offset);
-          return `<span class="${p === birthDay7 ? 'sheet-green' : ''}" title="${namakkharaLabels[i]}${p === birthDay7 ? ' · မွေးနံ' : ''}">${n(p)}</span>`;
+        const planets = namakkharaOffsets.map(offset => remainder(top + offset));
+        const name = res.nameInfo;
+        const from = name ? planets.indexOf(name.firstPlanet7) : -1;
+        const to = name ? planets.indexOf(name.lastPlanet7) : -1;
+        const cells = planets.map((p, i) => {
+          const labels = [namakkharaLabels[i]];
+          if (p === birthDay7) labels.push('မွေးနံ');
+          if (i === from) labels.push('အမည်အစ');
+          if (i === to) labels.push('အမည်ဆုံး');
+          return `<span class="${p === birthDay7 ? 'sheet-green' : ''}" title="${labels.join(' · ')}">${n(p)}</span>`;
         }).join('');
-        return `<figure class="sheet-fig"><h3>${title}</h3><div class="sheet-namakkhara">${cells}</div></figure>`;
+        const route = name ? `<figcaption class="sheet-name-route" aria-label="အမည်အစ ${name.firstChar}၊ အမည်ဆုံး ${name.lastChar}${from === to ? '၊ နံတူ' : ''}">${name.firstChar} (${n(name.firstPlanet7)}) → ${name.lastChar} (${n(name.lastPlanet7)})</figcaption>` : '';
+        return `<figure class="sheet-fig"><h3>${title}</h3><div class="sheet-namakkhara">${cells}${namakkharaArrow(from,to)}</div>${route}</figure>`;
       };
       const date = (input.birthDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
       const birthDate = date ? toMM(`${date[3]} / ${date[2]} / ${date[1]}`) : '—';
