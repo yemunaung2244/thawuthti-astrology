@@ -655,8 +655,9 @@
     .sheet-atta-details .sheet-wipparit-change { background:#f6effa; color:#512369; text-align:left; padding-inline-start:7px; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
     .sheet-wipparit-change span { display:block; }
     .sheet-wipparit-change .sheet-old-value { color:#694775; font-size:10px; }
-    .sheet-dasa { margin-top:16px; padding:8px 9px; border:1px solid #d7dfe2; border-radius:8px; }
-    .sheet-dasa summary { color:#192329; font-size:13px; font-weight:700; line-height:1.65; cursor:pointer; }
+    .sheet-dasa,.sheet-atta-toggle { margin-top:16px; padding:8px 9px; border:1px solid #d7dfe2; border-radius:8px; }
+    .sheet-dasa summary,.sheet-atta-toggle summary { color:#192329; font-size:13px; font-weight:700; line-height:1.65; cursor:pointer; }
+    .sheet-atta-toggle table { margin-top:6px; }
     .sheet-dasa p { margin:6px 0; color:#455660; font-size:11px; line-height:1.65; }
     .sheet-dasa table { margin-top:6px; }
     .sheet-dasa thead th:first-child { width:26%; }
@@ -2971,12 +2972,14 @@
           ${zeyaExplanation ? `<p id="sheet-zeya-explain" class="sheet-zeya-explain hidden">${zeyaExplanation}</p>` : ''}
           ${satugumban ? `<p class="sheet-nit-notice">သတိပြုရန် · ${satugumban.level.split(' (', 1)[0]} သင့်နေပါသည်။</p>` : ''}
         </div>
-        <table class="sheet-atta-details">
-          <caption>အတ္တတိုင် အသေးစိတ်</caption>
-          <thead><tr><th scope="col">အတ္တ</th><th scope="col">အား</th><th scope="col">ကာရက</th><th scope="col">အမျိုး</th></tr></thead>
-          ${detailGroup('ဂြိုဟ်စား', mula)}
-          ${detailGroup('သက်ရောက်', pawatti)}
-        </table>
+        <details class="sheet-atta-toggle">
+          <summary id="sheet-atta-title">အတ္တတိုင် အသေးစိတ်</summary>
+          <table class="sheet-atta-details" aria-labelledby="sheet-atta-title">
+            <thead><tr><th scope="col">အတ္တ</th><th scope="col">အား</th><th scope="col">ကာရက</th><th scope="col">အမျိုး</th></tr></thead>
+            ${detailGroup('ဂြိုဟ်စား', mula)}
+            ${detailGroup('သက်ရောက်', pawatti)}
+          </table>
+        </details>
         ${renderAnnualDasa(input, atthalag.thetYauk)}`;
     }
 
