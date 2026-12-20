@@ -554,7 +554,7 @@
     .empty-box { text-align: center; padding: 28px 18px; color: var(--ink-muted); font-size: 14px; }
   
     .mode-bar {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
       padding: 4px; background: #FFFFFF; border-radius: var(--radius-md);
       border: 1px solid var(--border);
     }
@@ -661,6 +661,15 @@
     .sheet-period-toggle { appearance:none; border:0; padding:0; background:#fff; font:inherit; cursor:pointer; }
     .sheet-period-info { margin:4px 0 0; color:#455660; font-size:11px; line-height:1.65; }
     .calendar-override { color:#922d40; font-size:10px; margin:3px 0 0; }
+    .heritage-panel summary { cursor:pointer; font-weight:700; font-size:13px; }
+    .heritage-panel[open] summary { margin-bottom:8px; }
+    .heritage-caption { color:#455660; font-size:11px; line-height:1.7; margin:4px 0; }
+    .heritage-panel .input-field { min-width:0; }
+    .name-compare-results { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .name-compare-card { min-width:0; border:1px solid #d7dfe2; border-radius:8px; padding:7px; overflow-wrap:anywhere; }
+    .name-compare-card h3 { margin:0 0 5px; font-size:13px; }
+    .name-compare-card p { margin:0 0 5px; font-size:11px; line-height:1.7; }
+    @media print { .heritage-no-print { display:none!important; } }
     .calendar-reset { justify-self:start; border:1px solid #d7dfe2; border-radius:7px; color:#245778; background:#fff; padding:5px 7px; font:inherit; font-size:11px; cursor:pointer; }
     .sheet-detail { border:1px solid var(--border); border-radius:12px; background:#fff; padding:0 10px 8px; }
     .sheet-detail>summary { cursor:pointer; font-weight:700; padding:9px 0 2px; }
@@ -717,6 +726,7 @@
           <button type="button" id="mode-birth" class="mode-btn active" onclick="switchCalcMode('birth')">ဇာတာတွက်</button>
           <button type="button" id="mode-lost" class="mode-btn" onclick="switchCalcMode('lost')">ပစ္စည်းပျောက်</button>
           <button type="button" id="mode-kakkin" class="mode-btn" onclick="switchCalcMode('kakkin')">ကက်ကင်း</button>
+          <button type="button" id="mode-almanac" class="mode-btn" onclick="switchCalcMode('almanac')">ရက်ကြည့်</button>
         </div>
 
         <div id="mode-panel-birth" class="stack">
@@ -764,6 +774,18 @@
               </div>
             </div>
           </div>
+
+          <details class="heritage-panel" ontoggle="if(this.open) prefillMyanmarBirthFields()">
+            <summary>မြန်မာမွေးရက်ဖြင့် ထည့်ရန်</summary>
+            <div class="grid-2">
+              <div><label for="lunar-year" class="field-label">မြန်မာနှစ်</label><input id="lunar-year" class="input-field" type="number" min="1250" max="1450" inputmode="numeric" onchange="refreshMyanmarMonthChoices()" /></div>
+              <div><label for="lunar-month" class="field-label">မြန်မာလ</label><select id="lunar-month" class="input-field" onchange="refreshMyanmarDayChoices()"></select></div>
+              <div><label for="lunar-phase" class="field-label">လဆန်း / လဆုတ်</label><select id="lunar-phase" class="input-field" onchange="refreshMyanmarDayChoices()"><option value="0">လဆန်း</option><option value="1">လပြည့်</option><option value="2">လဆုတ်</option><option value="3">လကွယ်</option></select></div>
+              <div><label for="lunar-day" class="field-label">ရက်</label><select id="lunar-day" class="input-field"></select></div>
+            </div>
+            <button type="button" class="btn-soft btn-soft-accent" onclick="applyMyanmarBirthDate()">ဒီမွေးရက်ကို သုံးရန်</button>
+            <p id="lunar-birth-status" class="heritage-caption" role="status"></p>
+          </details>
 
           <div class="grid-2">
             <div>
@@ -827,6 +849,14 @@
             <p id="sheet-year-change" class="sheet-year-change hidden" aria-live="polite"></p>
             <div id="sheet-body"></div>
           </section>
+          <details id="name-compare-panel" class="card heritage-panel heritage-no-print">
+            <summary>အမည်နှစ်ခု ယှဉ်ကြည့်ရန်</summary>
+            <label for="compare-name" class="field-label">ယှဉ်ကြည့်မည့် အမည်</label>
+            <input id="compare-name" type="text" class="input-field" maxlength="200" autocomplete="off"/>
+            <button type="button" class="btn-soft btn-soft-accent" onclick="compareChartNames()">ယှဉ်ကြည့်မည်</button>
+            <p id="name-compare-status" class="heritage-caption" role="status"></p>
+            <div id="name-compare-results" class="name-compare-results"></div>
+          </details>
           
           <div hidden class="hidden">
           <div id="chart-overview" class="card"></div>
@@ -839,6 +869,13 @@
         </div>
 
         <!-- MODE 2: ပစ္စည်းပျောက်ဟောနည်း -->
+        <section id="mode-panel-almanac" class="card stack hidden">
+          <h2 class="sec-title">မြန်မာ့ရိုးရာ ရက်ကြည့်</h2>
+          <div><label for="almanac-date" class="field-label">ကြည့်မည့်ရက်</label><input id="almanac-date" class="input-field" type="date" onchange="renderTraditionalDay()" /></div>
+          <div id="almanac-output" class="card" aria-live="polite"></div>
+          <p class="heritage-caption">မြန်မာပြက္ခဒိန်ပါ ရိုးရာရက်အမှတ်အသားများဖြစ်ပြီး မုဟုတ္တအချိန် တွက်ချက်ခြင်း မဟုတ်ပါ။</p>
+        </section>
+
         <div id="mode-panel-lost" class="stack hidden">
           <div class="card stack">
             <div>
@@ -2849,6 +2886,10 @@
       currentState.result = null;
       updateKakkinChartContext();
       document.getElementById('in-name').value = '';
+      document.getElementById('compare-name').value = '';
+      document.getElementById('name-compare-panel').open = false;
+      document.getElementById('name-compare-results').textContent = '';
+      document.getElementById('name-compare-status').textContent = '';
       resetCalendarOverrides();
       document.getElementById('btn-save-top').classList.add('hidden');
       document.getElementById('pred-empty').classList.remove('hidden');
@@ -2956,6 +2997,423 @@
       const newYearDay = Math.round((1577917828/4320000)*candidate + 1954168.050623) + 1;
       const beforeNewYear = julianDay < newYearDay;
       return { civil, year:candidate - Number(beforeNewYear), weekday:(date.getUTCDay()+1)%7, beforeNewYear };
+    }
+
+// Methods excerpted from Yan Naing Aye's MIT-licensed mmcal (ceMmDateTime.js).
+// License and copyright notice: see the adjacent Myanmar New Year conversion above.
+class TraditionalMyanmarCalendar {
+  static GetMyConst(my) {
+    var EI,
+      WO,
+      NM,
+      EW = 0,
+      i;
+    var fme, wte;
+    // The third era (the era after Independence 1312 ME and after)
+    if (my >= 1312) {
+      EI = 3;
+      WO = -0.5;
+      NM = 8;
+      fme = [[1377, 1]];
+      wte = [1344, 1345];
+    }
+    // The second era (the era under British colony: 1217 ME - 1311 ME)
+    else if (my >= 1217) {
+      EI = 2;
+      WO = -1;
+      NM = 4;
+      fme = [
+        [1234, 1],
+        [1261, -1],
+      ];
+      wte = [1263, 1264];
+    }
+    // The first era (the era of Myanmar kings: ME1216 and before)
+    // Thandeikta (ME 1100 - 1216)
+    else if (my >= 1100) {
+      EI = 1.3;
+      WO = -0.85;
+      NM = -1;
+      fme = [
+        [1120, 1],
+        [1126, -1],
+        [1150, 1],
+        [1172, -1],
+        [1207, 1],
+      ];
+      wte = [1201, 1202];
+    }
+    // Makaranta system 2 (ME 798 - 1099)
+    else if (my >= 798) {
+      EI = 1.2;
+      WO = -1.1;
+      NM = -1;
+      fme = [
+        [813, -1],
+        [849, -1],
+        [851, -1],
+        [854, -1],
+        [927, -1],
+        [933, -1],
+        [936, -1],
+        [938, -1],
+        [949, -1],
+        [952, -1],
+        [963, -1],
+        [968, -1],
+        [1039, -1],
+      ];
+      wte = [];
+    }
+    // Makaranta system 1 (ME 0 - 797)
+    else {
+      EI = 1.1;
+      WO = -1.1;
+      NM = -1;
+      fme = [
+        [205, 1],
+        [246, 1],
+        [471, 1],
+        [572, -1],
+        [651, 1],
+        [653, 2],
+        [656, 1],
+        [672, 1],
+        [729, 1],
+        [767, -1],
+      ];
+      wte = [];
+    }
+    i = TraditionalMyanmarCalendar.bSearch2(my, fme);
+    if (i >= 0) WO += fme[i][1]; // full moon day offset exceptions
+    i = TraditionalMyanmarCalendar.bSearch1(my, wte);
+    if (i >= 0) EW = 1; //correct watat exceptions
+
+    return { EI: EI, WO: WO, NM: NM, EW: EW };
+  }
+
+  static bSearch1(k, A) {
+    var i = 0;
+    var l = 0;
+    var u = A.length - 1;
+    while (u >= l) {
+      i = Math.floor((l + u) / 2);
+      if (A[i] > k) u = i - 1;
+      else if (A[i] < k) l = i + 1;
+      else return i;
+    }
+    return -1;
+  }
+
+  static bSearch2(k, A) {
+    var i = 0;
+    var l = 0;
+    var u = A.length - 1;
+    while (u >= l) {
+      i = Math.floor((l + u) / 2);
+      if (A[i][0] > k) u = i - 1;
+      else if (A[i][0] < k) l = i + 1;
+      else return i;
+    }
+    return -1;
+  }
+
+  static cal_watat(my) {
+    //get data for respective era
+    var SY = 1577917828.0 / 4320000.0; //solar year (365.2587565)
+    var LM = 1577917828.0 / 53433336.0; //lunar month (29.53058795)
+    var MO = 1954168.050623; //beginning of 0 ME for MMT
+    var c = TraditionalMyanmarCalendar.GetMyConst(my); // get constants for the corresponding calendar era
+    var TA = (SY / 12 - LM) * (12 - c.NM); //threshold to adjust
+    var ed = (SY * (my + 3739)) % LM; // excess day
+    if (ed < TA) ed += LM; //adjust excess days
+    var fm = Math.round(SY * my + MO - ed + 4.5 * LM + c.WO); //full moon day of 2nd Waso
+    var TW = 0,
+      watat = 0; //find watat
+    if (c.EI >= 2) {
+      //if 2nd era or later find watat based on excess days
+      TW = LM - (SY / 12 - LM) * c.NM;
+      if (ed >= TW) watat = 1;
+    } else {
+      //if 1st era,find watat by 19 years metonic cycle
+      //Myanmar year is divided by 19 and there is intercalary month
+      //if the remainder is 2,5,7,10,13,15,18
+      //https://github.com/kanasimi/CeJS/blob/master/data/date/calendar.js#L2330
+      watat = (my * 7 + 2) % 19;
+      if (watat < 0) watat += 19;
+      watat = Math.floor(watat / 12);
+    }
+    watat ^= c.EW; //correct watat exceptions
+    return { fm: fm, watat: watat };
+  }
+
+  static cal_my(my) {
+    var yd = 0,
+      y1,
+      nd = 0,
+      werr = 0,
+      fm = 0;
+    var y2 = TraditionalMyanmarCalendar.cal_watat(my);
+    var myt = y2.watat;
+    do {
+      yd++;
+      y1 = TraditionalMyanmarCalendar.cal_watat(my - yd);
+    } while (y1.watat == 0 && yd < 3);
+    if (myt) {
+      nd = (y2.fm - y1.fm) % 354;
+      myt = Math.floor(nd / 31) + 1;
+      fm = y2.fm;
+      if (nd != 30 && nd != 31) {
+        werr = 1;
+      }
+    } else fm = y1.fm + 354 * yd;
+    var tg1 = y1.fm + 354 * yd - 102;
+    return { myt: myt, tg1: tg1, fm: fm, werr: werr };
+  }
+
+  static j2m(jdn) {
+    jdn = Math.round(jdn); //convert jdn to integer
+    var SY = 1577917828.0 / 4320000.0; //solar year (365.2587565)
+    var MO = 1954168.050623; //beginning of 0 ME
+    var my, yo, dd, myl, mmt, a, b, c, e, f, mm, md;
+    my = Math.floor((jdn - 0.5 - MO) / SY); //Myanmar year
+    yo = TraditionalMyanmarCalendar.cal_my(my); //check year
+    dd = jdn - yo.tg1 + 1; //day count
+    b = Math.floor(yo.myt / 2);
+    c = Math.floor(1 / (yo.myt + 1)); //big wa and common yr
+    myl = 354 + (1 - c) * 30 + b; //year length
+    mmt = Math.floor((dd - 1) / myl); //month type: late =1 or early = 0
+    dd -= mmt * myl;
+    a = Math.floor((dd + 423) / 512); //adjust day count and threshold
+    mm = Math.floor((dd - b * a + c * a * 30 + 29.26) / 29.544); //month
+    e = Math.floor((mm + 12) / 16);
+    f = Math.floor((mm + 11) / 16);
+    md = dd - Math.floor(29.544 * mm - 29.26) - b * e + c * f * 30; //day
+    mm += f * 3 - e * 4 + 12 * mmt; // adjust month numbers for late months
+    return { myt: yo.myt, my: my, mm: mm, md: md };
+  }
+
+  static m2j(my, mm, md) {
+    var b, c, dd, myl, mmt;
+    var yo = TraditionalMyanmarCalendar.cal_my(my); //check year
+    mmt = Math.floor(mm / 13);
+    mm = (mm % 13) + mmt; // to 1-12 with month type
+    b = Math.floor(yo.myt / 2);
+    c = 1 - Math.floor((yo.myt + 1) / 2); //if big watat and common year
+    mm += 4 - Math.floor((mm + 15) / 16) * 4 + Math.floor((mm + 12) / 16); //adjust month
+    dd =
+      md +
+      Math.floor(29.544 * mm - 29.26) -
+      c * Math.floor((mm + 11) / 16) * 30 +
+      b * Math.floor((mm + 12) / 16);
+    myl = 354 + (1 - c) * 30 + b;
+    dd += mmt * myl; //adjust day count with year length
+    return dd + yo.tg1 - 1;
+  }
+
+  static cal_mml(mm, myt) {
+    var mml = 30 - (mm % 2); //month length
+    if (mm == 3) mml += Math.floor(myt / 2); //adjust if Nayon in big watat
+    return mml;
+  }
+
+  static cal_mp(md, mm, myt) {
+    var mml = TraditionalMyanmarCalendar.cal_mml(mm, myt);
+    return (
+      Math.floor((md + 1) / 16) + Math.floor(md / 16) + Math.floor(md / mml)
+    );
+  }
+
+  static cal_md(mf, mp, mm, myt) {
+    var mml = TraditionalMyanmarCalendar.cal_mml(mm, myt);
+    var m1 = mp % 2;
+    var m2 = Math.floor(mp / 2);
+    return m1 * (15 + m2 * (mml - 15)) + (1 - m1) * (mf + 15 * m2);
+  }
+
+  static cal_mf(md) {
+    return md - 15 * Math.floor(md / 16);
+  }
+
+  static cal_sabbath(md, mm, myt) {
+    var mml = TraditionalMyanmarCalendar.cal_mml(mm, myt);
+    var s = 0;
+    if (md == 8 || md == 15 || md == 23 || md == mml) s = 1;
+    if (md == 7 || md == 14 || md == 22 || md == mml - 1) s = 2;
+    return s;
+  }
+
+  static cal_yatyaza(mm, wd) {
+    //first waso is considered waso
+    var m1 = mm % 4;
+    var yatyaza = 0;
+    var wd1 = Math.floor(m1 / 2) + 4;
+    var wd2 = (1 - Math.floor(m1 / 2) + (m1 % 2)) * (1 + 2 * (m1 % 2));
+    if (wd == wd1 || wd == wd2) yatyaza = 1;
+    return yatyaza;
+  }
+
+  static cal_pyathada(mm, wd) {
+    //first waso is considered waso
+    var m1 = mm % 4;
+    var pyathada = 0;
+    var wda = [1, 3, 3, 0, 2, 1, 2];
+    if (m1 == 0 && wd == 4) pyathada = 2; //afternoon pyathada
+    if (m1 == wda[wd]) pyathada = 1;
+    return pyathada;
+  }
+}
+
+    const LUNAR_MONTHS = ['ပထမဝါဆို','တန်ခူး','ကဆုန်','နယုန်','ဝါဆို','ဝါခေါင်','တော်သလင်း','သီတင်းကျွတ်','တန်ဆောင်မုန်း','နတ်တော်','ပြာသို','တပို့တွဲ','တပေါင်း','နှောင်းတန်ခူး','နှောင်းကဆုန်'];
+
+    function lunarMonthName(month, type) {
+      return month === 4 && type > 0 ? 'ဒုတိယဝါဆို' : LUNAR_MONTHS[month];
+    }
+
+    function civilToMyanmarLunar(iso) {
+      const solar = calendarDate(iso);
+      if (!solar || solar.civil < 1888 || solar.civil > 2089) return null;
+      const jdn = Math.floor(new Date(iso+'T00:00:00Z').getTime()/86400000) + 2440588;
+      const result = TraditionalMyanmarCalendar.j2m(jdn);
+      return {...result,iso,weekday:solar.weekday,phase:TraditionalMyanmarCalendar.cal_mp(result.md,result.mm,result.myt),fortnight:TraditionalMyanmarCalendar.cal_mf(result.md) };
+    }
+
+    function myanmarLunarToCivil(year, month, phase, fortnight) {
+      const cal = TraditionalMyanmarCalendar;
+      if (!Number.isInteger(year) || year < 1250 || year > 1450
+          || !Number.isInteger(month) || month < 0 || month > 14 || ![0,1,2,3].includes(phase)
+          || !Number.isInteger(fortnight) || fortnight < 1 || fortnight > 15) return null;
+      const type = cal.cal_my(year).myt;
+      if (month === 0 && type === 0) return null;
+      const max = cal.cal_mml(month,type);
+      const day = cal.cal_md(fortnight,phase,month,type);
+      if (day < 1 || day > max || cal.cal_mp(day,month,type) !== phase) return null;
+      const jdn = cal.m2j(year,month,day);
+      const iso = new Date((jdn-2440588)*86400000).toISOString().slice(0,10);
+      const check = civilToMyanmarLunar(iso);
+      return check && check.my === year && check.mm === month && check.md === day && check.phase === phase ? check : null;
+    }
+
+    function lunarDateLine(m) {
+      const phases = ['လဆန်း','လပြည့်','လဆုတ်','လကွယ်'];
+      const day = m.phase === 0 || m.phase === 2 ? ' '+toMM(m.fortnight)+' ရက်' : '';
+      return `${toMM(m.my)} ခုနှစ်၊ ${lunarMonthName(m.mm,m.myt)} ${phases[m.phase]}${day} · ${PLANETS[m.weekday].name}နေ့`;
+    }
+
+    function refreshMyanmarMonthChoices() {
+      const y = Number(document.getElementById('lunar-year').value);
+      const select = document.getElementById('lunar-month');
+      const prev = Number(select.value || '1');
+      const valid = Number.isInteger(y) && y>=1250 && y<=1450;
+      const type = valid ? TraditionalMyanmarCalendar.cal_my(y).myt : 0;
+      const months = [1,2,3,...(type ? [0] : []),4,5,6,7,8,9,10,11,12,13,14];
+      select.innerHTML = months.map(m=>`<option value="${m}">${lunarMonthName(m,type)}</option>`).join('');
+      select.value = String(months.includes(prev) ? prev : 1);
+      refreshMyanmarDayChoices();
+    }
+
+    function refreshMyanmarDayChoices() {
+      const y = Number(document.getElementById('lunar-year').value);
+      const m = Number(document.getElementById('lunar-month').value);
+      const phase = Number(document.getElementById('lunar-phase').value);
+      const select = document.getElementById('lunar-day');
+      const prev = Number(select.value || '1');
+      const type = Number.isInteger(y) && y >= 1250 && y <= 1450 ? TraditionalMyanmarCalendar.cal_my(y).myt : 0;
+      const max = TraditionalMyanmarCalendar.cal_mml(m,type);
+      const length = phase === 0 ? 14 : phase === 2 ? max-16 : 1;
+      select.innerHTML = Array.from({length},(_,i)=>`<option value="${i+1}">${phase===1?'လပြည့်':phase===3?'လကွယ်':toMM(i+1)}</option>`).join('');
+      select.value = String(Math.min(Math.max(prev,1),length));
+    }
+
+    function prefillMyanmarBirthFields() {
+      const selected = civilToMyanmarLunar(document.getElementById('in-date').value || yangonCivilDate());
+      if (!selected) return;
+      document.getElementById('lunar-year').value = String(selected.my);
+      refreshMyanmarMonthChoices();
+      document.getElementById('lunar-month').value = String(selected.mm);
+      document.getElementById('lunar-phase').value = String(selected.phase);
+      refreshMyanmarDayChoices();
+      document.getElementById('lunar-day').value = String(selected.phase===1 || selected.phase===3 ? 1 : selected.fortnight);
+      document.getElementById('lunar-birth-status').textContent = lunarDateLine(selected);
+    }
+
+    function applyMyanmarBirthDate() {
+      const get = key => Number(document.getElementById('lunar-'+key).value);
+      const found = myanmarLunarToCivil(get('year'),get('month'),get('phase'),get('day'));
+      const status = document.getElementById('lunar-birth-status');
+      if (!found) { status.textContent = 'ဒီနှစ်မှာ ရွေးထားတဲ့ လနဲ့ရက် မကိုက်ပါ။ မြန်မာရက်စွဲကို ပြန်စစ်ပါ။'; return; }
+      document.getElementById('in-date').value = found.iso;
+      calendarOverrides.delete('me');
+      calendarOverrides.delete('weekday');
+      syncFromGregorianDate();
+      status.textContent = `${lunarDateLine(found)} → ${toMM(found.iso.split('-').reverse().join('/'))}`;
+    }
+
+    function traditionalDayInfo(iso) {
+      const m = civilToMyanmarLunar(iso);
+      if (!m) return null;
+      const cal = TraditionalMyanmarCalendar;
+      const sab = cal.cal_sabbath(m.md,m.mm,m.myt);
+      const py = cal.cal_pyathada(m.mm,m.weekday);
+      return { ...m, tags:[
+        sab===1?'ဥပုသ်နေ့':sab===2?'အဖိတ်နေ့':'',
+        cal.cal_yatyaza(m.mm,m.weekday)?'ရက်ရာဇာ':'',
+        py===1?'ပြဿဒါး':py===2?'မွန်းလွဲပြဿဒါး':''
+      ].filter(Boolean) };
+    }
+
+    function renderTraditionalDay() {
+      const input = document.getElementById('almanac-date');
+      if (!input.value) input.value = yangonCivilDate();
+      const data = traditionalDayInfo(input.value);
+      const out = document.getElementById('almanac-output');
+      if (!data) { out.textContent = '၁၈၈၈ ခုနှစ်မှ ၂၀၈၉ ခုနှစ်အတွင်း ရက်စွဲရွေးပါ။'; return; }
+      out.innerHTML = `<strong>${lunarDateLine(data)}</strong><p class="heritage-caption">${data.tags.length ? data.tags.join(' · ') : 'ဤရက်အတွက် ဥပုသ်၊ အဖိတ်၊ ရက်ရာဇာ သို့မဟုတ် ပြဿဒါး အမှတ်အသား မရှိပါ။'}</p>`;
+    }
+
+    function namePlacementComparison(res) {
+      const info = res.nameInfo;
+      if (!info) return null;
+      const split = (a,b) => a === b ? `${a} (နံတူ)` : `${a} → ${b}`;
+      const mod = v => ((v % 7)+7)%7;
+      const mapYear = v => {
+        const start = MAHABOTE_ORDER.indexOf(mod(v));
+        return Object.fromEntries(MAHABOTE_HOUSES.map((house,i)=>[house.id,MAHABOTE_ORDER[(start+i)%7]]));
+      };
+      const maha = map => split(...[info.firstPlanet7,info.lastPlanet7].map(p=>MAHABOTE_HOUSES.find(h=>map[h.id]===p).name));
+      const period = set => {
+        const first = set.rows.find(r=>r.isNameFirst), last = set.rows.find(r=>r.isNameLast);
+        const match = c=>c.fromIdx===first.houseIdx&&c.toIdx===last.houseIdx;
+        const suffix = set.goodCords.some(match)?' · ကောင်းကြိုး':set.badCords.some(match)?' · ဆိုးကြိုး':'';
+        return split(first.attaHouse.name,last.attaHouse.name)+suffix;
+      };
+      return [
+        ['အမည်နံ',`${info.firstChar} (${toMM(info.firstPlanet7)}) → ${info.lastChar} (${toMM(info.lastPlanet7)})`],
+        ['မူလမဟာဘုတ်',maha(res.mahabote.map)],
+        ['အသက်မဟာဘုတ်',maha(mapYear(res.input.age))],
+        ['ကောဇာမဟာဘုတ်',maha(mapYear(res.input.kozaME))],
+        ['ဂြိုဟ်စားတိုင်',period(res.mula)],
+        ['သက်ရောက်တိုင်',period(res.pawatti)]
+      ];
+    }
+
+    function compareChartNames() {
+      const current = currentState.result;
+      if (!current) return;
+      const name = document.getElementById('compare-name').value.trim();
+      const out = document.getElementById('name-compare-results');
+      const status = document.getElementById('name-compare-status');
+      if (!name || name.length > 200 || !parseBurmeseName(name)) {
+        out.textContent = '';status.textContent = 'နှိုင်းယှဉ်မည့် မြန်မာအမည်ကို ထည့်ပါ။'; return;
+      }
+      const other = calculateFullChart({...current.input,name});
+      const a = namePlacementComparison(current), b = namePlacementComparison(other);
+      if (!a || !b) { out.textContent = '';status.textContent = 'မြန်မာအမည်နှစ်ခုလုံး ရှိမှ ယှဉ်ကြည့်နိုင်ပါမည်။'; return; }
+      const rows = a.map((row,i)=>row[1]!==b[i][1]);
+      const panel = (label,values)=>`<div class="name-compare-card"><h3>${escapeSavedText(label)}</h3>${values.map(([k,v],i)=>`<p>${k}<br>${rows[i]?`<strong>${v}</strong>`:v}</p>`).join('')}</div>`;
+      out.innerHTML = panel(current.input.name,a)+panel(name,b);
+      const differences = a.filter((_,i)=>rows[i]).map(row=>row[0]);
+      status.textContent = differences.length ? `ကွာခြားချက်: ${differences.join('၊ ')}။ မွေးရက်နဲ့ ဇာတာကို မပြောင်းထားပါ။` : 'အမည်နံနဲ့ တိုင်ရပ်ပုံ မကွာပါ။ မူလဇာတာ မပြောင်းပါ။';
     }
 
     function yangonCivilDate(now = new Date()) {
@@ -3084,6 +3542,9 @@
       updateKakkinChartContext();
       renderCharts(res);
       renderCompactSheet(res, changed);
+      const comparePanel = document.getElementById('name-compare-panel');
+      if (comparePanel.open && document.getElementById('compare-name').value.trim()) compareChartNames();
+      else { document.getElementById('name-compare-results').textContent = ''; document.getElementById('name-compare-status').textContent = ''; }
       document.getElementById('charts-container').classList.remove('hidden');
       document.getElementById('btn-save-top').classList.remove('hidden');
       toggleInputForm(false);
@@ -3412,8 +3873,8 @@
     let currentLostType = 'misplaced';
 
     function switchCalcMode(mode) {
-      if (!['birth', 'lost', 'kakkin'].includes(mode)) return;
-      ['birth', 'lost', 'kakkin'].forEach(m => {
+      if (!['birth', 'lost', 'kakkin', 'almanac'].includes(mode)) return;
+      ['birth', 'lost', 'kakkin', 'almanac'].forEach(m => {
         const btn = document.getElementById(`mode-${m}`);
         const panel = document.getElementById(`mode-panel-${m}`);
         if (btn) btn.classList.toggle('active', m === mode);
@@ -3421,6 +3882,7 @@
       });
       if (mode === 'lost' && currentLostType === 'misplaced') renderMisplacedResult();
       if (mode === 'kakkin') updateKakkinChartContext();
+      if (mode === 'almanac') renderTraditionalDay();
     }
 
     // ==================== LESSON 11: LOST ITEM (MISPLACED & STOLEN) ====================
