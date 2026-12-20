@@ -996,6 +996,7 @@
             <div>
               <h2 class="pred-title">အဟောများ</h2>
               <div id="pred-subtitle" class="sec-sub"></div>
+              <div class="sec-sub">အားပြပုံ: ၁ မတ် = ၁၂.၅% (ဖြစ်နိုင်ခြေ မဟုတ်ပါ)</div>
             </div>
             <button type="button" onclick="switchMainTab('calc')" class="btn-soft btn-soft-accent">တွက်ကိန်းကြည့်ရန်</button>
           </div>
@@ -1968,10 +1969,19 @@
     }
 
     // 6. PREDICTION & YADAYA RENDERING
-    function strengthText(val) {
-      if (val > 0) return `+${toMM(val)} အားကောင်း`;
-      if (val < 0) return `-${toMM(Math.abs(val))} အားဆိုး`;
-      return '၀ ကောင်း/ဆိုးကျေ';
+    function signedStrengthPercent(mat) {
+      const sign = mat > 0 ? '+' : mat < 0 ? '−' : '';
+      return `${sign}${toMM(Math.abs(mat) * 12.5)}%`;
+    }
+    function strengthText(mat) {
+      return `${signedStrengthPercent(mat)} ${mat > 0 ? 'အားကောင်း' : mat < 0 ? 'အားဆိုး' : 'ကောင်း/ဆိုးကျေ'}`;
+    }
+    // Only parenthesized signed marks are scores; planet-number pairs are not.
+    function strengthLabelPercent(text) {
+      return text.replace(/\(([+\-−])([၀-၉]+)\)/g, (_,sign,digits) => {
+        const mat = Number(digits.replace(/[၀-၉]/g, digit => String(MM_DIGITS.indexOf(digit))));
+        return `(${signedStrengthPercent(sign === '+' ? mat : -mat)})`;
+      });
     }
     function pillClass(val) { return val > 0 ? 'pill-pos' : (val < 0 ? 'pill-neg' : 'pill-neu'); }
 
@@ -2161,9 +2171,9 @@
     }
 
     function explainContradiction(info) {
-      const [first,last] = info.detail.split(/\s*→\s*/);
+      const [first,last] = strengthLabelPercent(info.detail).split(/\s*→\s*/);
       const positions = last ? `နာမည်အရင်းဘက်မှာ ${first.replace(/^နာမည်အရင်း\s*|^အရင်း\s*/,'')} ရှိပြီး၊ အဖျားဘက်မှာ ${last.replace(/^အဖျား\s*/,'')} ရှိပါတယ်။` : `${first.replace(/။$/,'')} လို့ တွေ့ရပါတယ်။`;
-      const adjusted = info.doubledNeg ? ` ဆိုးအားကို တစ်ဆတိုးတွက်တဲ့ စည်းမျဉ်းကြောင့် ${toMM(info.doubledNeg)} အဆင့်အဖြစ် ထည့်ချိန်ထားပါတယ်။` : '';
+      const adjusted = info.doubledNeg ? ` ဆိုးအားကို တစ်ဆတိုးတွက်တဲ့ စည်းမျဉ်းကြောင့် ${signedStrengthPercent(info.doubledNeg)} အားအဖြစ် ထည့်ချိန်ထားပါတယ်။` : '';
       return `${positions} အရင်းနဲ့ အဖျားကို သီးခြားမဆုံးဖြတ်ဘဲ ယှဉ်ဖတ်လိုက်တဲ့အခါ ${info.type.replace(/→/g,'မှ ')} ဖြစ်နေလို့ အဟောထဲမှာ ဒီကွာခြားချက်ကိုပါ ထည့်သုံးသပ်ထားပါတယ်။${adjusted}`;
     }
 
@@ -2177,7 +2187,7 @@
     function explainYadayaTrack(it) {
       const r = it.r;
       const reversal = r.wipparitFlippedLiving ? ' ဝိပ္ပရိတ်သင့်နေတဲ့အတွက် သက်ရှိ၊ သက်မဲ့ဘက်ကို ပြောင်းပြန်ယူထားပါတယ်။' : '';
-      return `ပဝတ္တိအတ္တတိုင်မှာ ${it.pInfo.name} (${toMM(r.attaP)}) က ${r.attaHouse.name} ဌာနမှာ ရှိပြီး ချိန်ထိုးအားက ${strengthText(r.totalStrength)} ဖြစ်ပါတယ်။ ကပ်ဂြိုဟ် ${PLANETS[r.paraP].name} ကို ကာရကအရ ${it.km.name}၊ ဇေယျနဲ့ ယှဉ်ရင် ${it.km.zeyaEq} လို့ ဖတ်ထားပါတယ်။${reversal} အဲဒီအချက်တွေကြောင့် ရိုးရာယတြာရွေးရာမှာ ${it.trackNote} ဘက်ကို ယူထားတာပါ။`;
+      return `ပဝတ္တိအတ္တတိုင်မှာ ${it.pInfo.name} (${toMM(r.attaP)}) က ${r.attaHouse.name} ဌာနမှာ ရှိပြီး ချိန်ထိုးအားက ${strengthText(r.totalStrength)} ဖြစ်ပါတယ်။ ကပ်ဂြိုဟ် ${PLANETS[r.paraP].name} ကို ကာရကအရ ${it.km.name}၊ ဇေယျနဲ့ ယှဉ်ရင် ${strengthLabelPercent(it.km.zeyaEq)} လို့ ဖတ်ထားပါတယ်။${reversal} အဲဒီအချက်တွေကြောင့် ရိုးရာယတြာရွေးရာမှာ ${it.trackNote} ဘက်ကို ယူထားတာပါ။`;
     }
 
     function renderRelatedYadaya(cards, isHealth = false) {
@@ -2423,8 +2433,8 @@
       ));
 
       if (!isMula) {
-        const saungNames = res.saungPlanets.map(r => `${PLANETS[r.attaP].name} (+${toMM(r.totalStrength)})`).join('၊ ');
-        const shaungNames = res.shaungPlanets.map(r => `${PLANETS[r.attaP].name} (-${toMM(Math.abs(r.totalStrength))})`).join('၊ ');
+        const saungNames = res.saungPlanets.map(r => `${PLANETS[r.attaP].name} (${signedStrengthPercent(r.totalStrength)})`).join('၊ ');
+        const shaungNames = res.shaungPlanets.map(r => `${PLANETS[r.attaP].name} (${signedStrengthPercent(r.totalStrength)})`).join('၊ ');
         const shaungDirs = res.shaungPlanets.map(r => PLANETS[r.attaP].dir).join('၊ ');
         const shaungFoods = res.shaungPlanets.slice(0, 2).map(r => PLANETS[r.attaP].food).join(' နှင့် ');
         cards.push(makePredictionCard(
@@ -2433,14 +2443,14 @@
           [
             res.saungPlanets.length > 0
               ? `<strong>ဆောင်ရန်နေ့နှင့် နံသင့်များ (${saungNames})</strong> — ခရီးထွက်ခြင်း၊ လုပ်ငန်းသစ်စတင်ခြင်း၊ စာချုပ်ချုပ်ခြင်း၊ ရင်းနှီးမြှုပ်နှံခြင်းများကို အဆိုပါနေ့များတွင် ဦးစားပေးဆောင်ရွက်ပါ။ ယင်းနေ့သားသမီးများနှင့် စပ်တူတွဲဖက်ခြင်းနှင့် နံသင့်ပစ္စည်းများ ရောင်းဝယ်စုဆောင်းခြင်း အကျိုးပေးမည်။`
-              : '<strong>ဆောင်ရန်နေ့များ</strong> — ဤနှစ်တွင် +၂ အားကောင်းအထက် ဂြိုဟ်မရှိသဖြင့် အလယ်အလတ် (+၁၊ ၀) နေ့များတွင် ပုံမှန်လုပ်ငန်းများကို ချင့်ချိန်ဆောင်ရွက်ပါ။',
+              : '<strong>ဆောင်ရန်နေ့များ</strong> — ဤနှစ်တွင် +၂၅% နှင့်အထက် ကောင်းအားရှိသော ဂြိုဟ်မရှိသဖြင့် အလယ်အလတ် (+၁၂.၅%၊ ၀%) နေ့များတွင် ပုံမှန်လုပ်ငန်းများကို ချင့်ချိန်ဆောင်ရွက်ပါ။',
             res.shaungPlanets.length > 0
               ? `<strong>ရှောင်ရန်နေ့၊ အရပ်နှင့် အစားအစာ (${shaungNames})</strong> — အဆိုပါနေ့များတွင် အကြံအစည်သစ်စတင်ခြင်း၊ စာချုပ်ချုပ်ခြင်း၊ ယင်းနေ့သားသမီးများနှင့် စပ်တူလုပ်ခြင်းနှင့် နံသင့်ပစ္စည်း စုဆောင်းရောင်းဝယ်ခြင်းကို ရှောင်ကြဉ်ပါ။ <strong>${shaungDirs}</strong> သို့ ညအိပ်ခရီးသွားခြင်းနှင့် ${shaungFoods} အလွန်အကျွံစားသုံးခြင်းကိုလည်း သတိပြုရှောင်ရှားပါ။`
-              : '<strong>ရှောင်ရန်နေ့များ</strong> — ဤနှစ်တွင် -၂ အားဆိုးအထက် ဂြိုဟ်မရှိသဖြင့် အထူးရှောင်ကြဉ်ရမည့် နေ့နံမရှိပါ။'
+              : '<strong>ရှောင်ရန်နေ့များ</strong> — ဤနှစ်တွင် −၂၅% နှင့်အောက် ဆိုးအားရှိသော ဂြိုဟ်မရှိသဖြင့် အထူးရှောင်ကြဉ်ရမည့် နေ့နံမရှိပါ။'
           ],
           [
-            'သင်ခန်းစာ (၈) ဥပဒေအရ ပဝတ္တိအတ္တတိုင်တွင် +၂ မှ +၇ အားကောင်းသော ဂြိုဟ်များကို ဆောင်ရန်၊ -၂ မှ -၈ အားဆိုးသော ဂြိုဟ်များကို ရှောင်ရန်အဖြစ် သတ်မှတ်ထားသည်။',
-            '+၁၊ ၀၊ -၁ ဂြိုဟ်များသည် သာမန်အလယ်အလတ်နေ့များဖြစ်၍ နေ့စဉ်ပုံမှန်အလုပ်များ ဆောင်ရွက်နိုင်သည်။'
+            'သင်ခန်းစာ (၈) ဥပဒေအရ ပဝတ္တိအတ္တတိုင်တွင် +၂၅% မှ +၈၇.၅% အားကောင်းသော ဂြိုဟ်များကို ဆောင်ရန်၊ −၂၅% မှ −၁၀၀% အားဆိုးသော ဂြိုဟ်များကို ရှောင်ရန်အဖြစ် သတ်မှတ်ထားသည်။',
+            '+၁၂.၅%၊ ၀%၊ −၁၂.၅% အားရှိသော ဂြိုဟ်များသည် သာမန်အလယ်အလတ်နေ့များဖြစ်၍ နေ့စဉ်ပုံမှန်အလုပ်များ ဆောင်ရွက်နိုင်သည်။'
           ], undefined, renderRelatedYadaya(remedies.annual)
         ));
       }
@@ -2859,9 +2869,8 @@
       const cell = (p, marker) => [n(p),marker || ''];
       const z = (p) => cell(p,p === birthDay7 ? 'sheet-green' : '');
       const strengthPercent = mat => {
-        const sign = mat > 0 ? '+' : mat < 0 ? '−' : '';
         const tone = mat > 0 ? 'pos' : mat < 0 ? 'neg' : 'zero';
-        return [`${sign}${toMM(Math.abs(mat) * 12.5)}%`, `sheet-strength sheet-strength--${tone}`];
+        return [signedStrengthPercent(mat), `sheet-strength sheet-strength--${tone}`];
       };
       const baseKarakaDay = res.karakaBaseDay ?? res.birthDay;
       const karakaName = planet => KARAKA_LIST[getKarakaIdxForPlanet(baseKarakaDay,planet)]?.name || '·';
