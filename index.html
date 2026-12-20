@@ -614,7 +614,7 @@
     .sheet-blue { background:#FFFFFF; color:#245778; font-weight:700; }
     .sheet-rose { background:#FFFFFF; color:#922d40; font-weight:700; }
     .sheet-grid .sheet-both { color:#922d40; font-weight:700; }
-    .sheet-grid .sheet-both { text-decoration:underline #245778 2px; text-underline-offset:2px; }
+    .sheet-grid .sheet-both { outline:1.5px solid #245778; outline-offset:-4px; }
     .sheet-towers { margin-top:12px; }
     .sheet-towers table { width:100%; border-collapse:collapse; table-layout:fixed; font-variant-numeric:tabular-nums; min-width:0; }
     .sheet-towers th { font-size:10px; color:#455660; padding:1px 0 3px; font-weight:600; }
@@ -651,7 +651,7 @@
     .pill-pos,.pill-neg,.pill-warn,.pill-birth,.pill-first,.pill-last {
       box-shadow:inset 0 0 0 1px currentColor;
     }
-    .sheet-green,.sheet-blue,.sheet-rose { text-decoration:underline; text-underline-offset:3px; }
+    .sheet-status :is(.sheet-green,.sheet-blue,.sheet-rose) { text-decoration:underline; text-underline-offset:3px; }
     button:focus-visible,summary:focus-visible { outline:2px solid #486b80; outline-offset:2px; }
   </style>
   <link rel="manifest" href="./manifest.webmanifest" />
