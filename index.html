@@ -616,6 +616,16 @@
     .sheet-rose { background:#FFFFFF; color:#922d40; font-weight:700; }
     .sheet-grid .sheet-both { color:#922d40; font-weight:700; }
     .sheet-grid .sheet-both { outline:1.5px solid #245778; outline-offset:-4px; }
+    .sheet-year { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:5px; margin-top:8px; text-align:center; }
+    .sheet-year button,.saved-transfer button { min-height:36px; border:1px solid #d7dfe2; border-radius:8px; background:#fff; color:#245778; padding:4px 7px; font:inherit; font-size:11px; font-weight:700; cursor:pointer; }
+    .sheet-year button:disabled { opacity:.45; cursor:default; }
+    .sheet-year-value { font-size:11px; line-height:1.65; font-weight:700; }
+    .sheet-year-change { margin:2px 0 0; color:#245778; text-align:center; font-size:10px; line-height:1.65; }
+    .sheet-zeya-opposition-hit { position:absolute; z-index:3; inset-inline:27%; bottom:0; height:calc(7 * var(--zeya-row-height)); border:0; background:transparent; padding:0; cursor:pointer; }
+    .sheet-zeya-opposition-hit:focus-visible { outline:2px solid #245778; outline-offset:-2px; border-radius:5px; }
+    .sheet-zeya-explain { grid-column:1/-1; margin:0; color:#455660; border:1px solid #d7dfe2; border-radius:8px; padding:6px 8px; font-size:11px; line-height:1.65; }
+    .saved-transfer { display:flex; flex-wrap:wrap; gap:6px; }
+    .saved-transfer-help { margin:0; font-size:11px; color:#455660; }
     .sheet-towers { margin-top:12px; }
     .sheet-nit-notice { grid-column:2/-1; margin:0; padding:4px 5px; border:1px solid #922d40; border-radius:6px; color:#922d40; text-align:center; font-size:11px; line-height:1.6; font-weight:700; }
     .sheet-towers table { width:100%; border-collapse:collapse; table-layout:fixed; font-variant-numeric:tabular-nums; min-width:0; }
@@ -662,7 +672,7 @@
       .app-shell:has(#view-calc.is-sheet:not(.hidden)) { max-width:180mm; padding:0; }
       .app-shell:has(#view-calc.is-sheet:not(.hidden)) > header,
       .app-shell:has(#view-calc.is-sheet:not(.hidden)) > nav,
-      #view-calc.is-sheet .sheet-tools, #view-calc.is-sheet .sheet-detail,
+      #view-calc.is-sheet .sheet-tools, #view-calc.is-sheet .sheet-year, #view-calc.is-sheet .sheet-year-change, #view-calc.is-sheet .sheet-detail,
       #view-calc.is-sheet #charts-container > button { display:none!important; }
       #view-calc.is-sheet .calc-sheet { break-inside:avoid; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
     }
@@ -799,6 +809,12 @@
               </div>
               <div class="sheet-tools"><button type="button" aria-label="ပြင်မည်" title="ပြင်မည်" onclick="toggleInputForm(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='m14 5 5 5M4 20l5-1 12-12a2 2 0 0 0-4-4L5 15l-1 5z'/></svg></button><button type="button" aria-label="ပုံနှိပ်မည်" title="ပုံနှိပ်မည်" onclick="window.print()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M7 8V3h10v5M7 17H4V9h16v8h-3M7 13h10v8H7z'/><path d='M17 11h1'/></svg></button><button type="button" aria-label="ဇာတာအသစ်" title="ဇာတာအသစ်" onclick="startNewSheetChart()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M12 5v14M5 12h14'/></svg></button><button type="button" aria-label="မှတ်တမ်း" title="မှတ်တမ်း" onclick="switchMainTab('saved')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M3 18V6h7l2 3h9l-3 9H3z'/></svg></button></div>
             </header>
+            <div class="sheet-year" aria-label="ကောဇာနှစ် ရွှေ့တွက်ရန်">
+              <button id="sheet-year-prev" type="button" onclick="changeChartYear(-1)">‹ ယခင်နှစ်</button>
+              <div id="sheet-year-value" class="sheet-year-value" aria-live="polite"></div>
+              <button id="sheet-year-next" type="button" onclick="changeChartYear(1)">နောက်နှစ် ›</button>
+            </div>
+            <p id="sheet-year-change" class="sheet-year-change hidden" aria-live="polite"></p>
             <div id="sheet-body"></div>
           </section>
           
@@ -942,6 +958,13 @@
 
         <input id="saved-search" type="search" class="input-field" placeholder="အမည်၊ မွေးနှစ် သို့မဟုတ် မွေးနေ့ဖြင့် ရှာရန်..." oninput="renderSavedList()" />
 
+        <div class="saved-transfer">
+          <button type="button" onclick="exportChartBackup()">ဇာတာအရန်ဖိုင် ထုတ်ရန်</button>
+          <button type="button" onclick="document.getElementById('saved-backup-file').click()">အရန်ဖိုင် ပြန်သွင်းရန်</button>
+          <input type="file" id="saved-backup-file" class="hidden" accept=".json,application/json" onchange="importChartBackup(this)" />
+        </div>
+        <p class="saved-transfer-help">အရန်ဖိုင်ထဲမှာ အမည်နဲ့ မွေးရက်တွေ ပါနိုင်ပါတယ်။ ကိုယ်ပိုင်ဖိုင်အဖြစ် သိမ်းထားပါ။</p>
+        <div id="saved-backup-status" class="saved-transfer-help" role="status"></div>
         <div id="saved-list" class="stack-sm"></div>
       </section>
     </main>
@@ -2626,7 +2649,7 @@
     }
 
 
-    function renderCompactSheet(res) {
+    function renderCompactSheet(res, changed = '') {
       const { input, mahabote, atthalag, mula, pawatti, birthDay7, satugumban } = res;
       const order = [null, 'adhipati', null, 'ahtun', 'thaik', 'yaza', 'marana', 'binga', 'puti'];
       const n = value => Number.isInteger(value) ? toMM(value) : '·';
@@ -2748,11 +2771,14 @@
         const info = role === 'end' ? `role="img" aria-label="${cord.kind}: ${cord.label}" title="${cord.kind}: ${cord.label}"` : 'aria-hidden="true"';
         return `<span class="sheet-cord-mark sheet-cord-${cord.tone} sheet-cord-${direction} sheet-cord-${role}" ${info}></span>`;
       };
+      let zeyaExplanation = '';
       const zeyaOpposition = () => {
         const lines = mula.zeya.map((p, from) => {
           const to = pawatti.zeya.indexOf(p);
           const weight = ZEYA_HOUSES[from].weight;
           if (!weight || to < 0 || ZEYA_HOUSES[to].weight !== -weight) return '';
+          const natal = ZEYA_HOUSES[from], current = ZEYA_HOUSES[to];
+          zeyaExplanation = `${PLANETS[p].name}ဂြိုဟ် (${n(p)}) က နာဘက် ${natal.name}၊ ကောဘက် ${current.name} မှာ ရပ်ပါတယ်။ ဂြိုဟ်တစ်လုံးတည်းက အားတူပြီး အကောင်း/အဆိုး ဆန့်ကျင်ဘက်ဖြစ်တဲ့ ဌာနနှစ်ခုမှာ ရပ်နေလို့ နာကနေ ကောဘက်ကို ဆက်ပြထားတာပါ။`;
           // Coordinates are percentages of the table body, leaving the digits unobscured.
           const y1 = (from+.5)*100/7, y2 = (to+.5)*100/7;
           const d = `M 34 ${y1} L 66 ${y2}`;
@@ -2770,6 +2796,12 @@
         const isGyoSar = p === atthalag.gyoSar, isThetYauk = p === atthalag.thetYauk;
         return cell(p, isGyoSar && isThetYauk ? 'sheet-both' : isGyoSar ? 'sheet-rose' : isThetYauk ? 'sheet-blue' : '');
       });
+      document.getElementById('sheet-year-value').textContent = `ကောဇာ ${n(input.kozaME)} · အသက် ${n(input.age)}`;
+      document.getElementById('sheet-year-prev').disabled = !canShiftChartYear(input,-1);
+      document.getElementById('sheet-year-next').disabled = !canShiftChartYear(input,1);
+      const yearMsg = document.getElementById('sheet-year-change');
+      yearMsg.textContent = changed;
+      yearMsg.classList.toggle('hidden', !changed);
       document.getElementById('sheet-person').textContent = input.name;
       document.getElementById('sheet-status').innerHTML = `
         <span class="sheet-rose">${PLANETS[atthalag.gyoSar].name}ဂြိုဟ်စား</span>
@@ -2789,9 +2821,11 @@
           <div class="sheet-zeya-wrap">
             ${table('ဇေယျတိုင်',['နာ','ကော'],mula.zeya.map((p,i) => [z(p),z(pawatti.zeya[i])]),null,'sheet-zeya')}
             ${zeyaOpposition()}
+            ${zeyaExplanation ? '<button type="button" class="sheet-zeya-opposition-hit" aria-label="ဆန့်ကျင်မြား ရှင်းလင်းချက်" aria-expanded="false" aria-controls="sheet-zeya-explain" onclick="toggleZeyaExplanation(this)"></button>' : ''}
           </div>
           ${table('ဂြိုဟ်စား',['အတ္တ','ပရ'],pair(mula.rows),findNameCord(mula))}
           ${table('သက်ရောက်',['အတ္တ','ပရ'],pair(pawatti.rows),findNameCord(pawatti))}
+          ${zeyaExplanation ? `<p id="sheet-zeya-explain" class="sheet-zeya-explain hidden">${zeyaExplanation}</p>` : ''}
           ${satugumban ? `<p class="sheet-nit-notice">သတိပြုရန် · ${satugumban.level.split(' (', 1)[0]} သင့်နေပါသည်။</p>` : ''}
         </div>`;
     }
@@ -2916,11 +2950,44 @@
       };
       if (!input.name || !input.birthME || !input.kozaME || !input.age) return;
 
-      const res = calculateFullChart(input);
+      showCalculatedChart(input);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleZeyaExplanation(button) {
+      const el = document.getElementById('sheet-zeya-explain');
+      if (!el) return;
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded',String(open));
+      el.classList.toggle('hidden',!open);
+      if (open) el.scrollIntoView({block:'nearest'});
+    }
+
+    function canShiftChartYear(input, step) {
+      const year = input.kozaME + step, age = input.age + step;
+      return (step === -1 || step === 1) && Number.isInteger(year) && Number.isInteger(age)
+        && year >= Math.max(1300,input.birthME) && year <= 1450 && age >= 1 && age <= 108;
+    }
+
+    function changeChartYear(step) {
+      const prev = currentState.result;
+      if (!prev || !canShiftChartYear(prev.input,step)) return;
+      const input = {...prev.input, kozaME:prev.input.kozaME+step, age:prev.input.age+step};
+      const next = calculateFullChart(input);
+      const updates = [];
+      if (prev.input.kozaME % 7 !== input.kozaME % 7) updates.push('ကောဇာမဟာဘုတ်');
+      if (prev.atthalag.gyoSar !== next.atthalag.gyoSar) updates.push('ဂြိုဟ်စား');
+      if (prev.atthalag.thetYauk !== next.atthalag.thetYauk) updates.push('သက်ရောက်');
+      document.getElementById('in-koza').value = String(input.kozaME);
+      document.getElementById('in-age').value = String(input.age);
+      showCalculatedChart(input, next, updates.length ? `ပြောင်းသွားသည်: ${updates.join('၊ ')}` : '');
+    }
+
+    function showCalculatedChart(input, res = calculateFullChart(input), changed = '') {
       currentState.result = res;
       updateKakkinChartContext();
       renderCharts(res);
-      renderCompactSheet(res);
+      renderCompactSheet(res, changed);
       document.getElementById('charts-container').classList.remove('hidden');
       document.getElementById('btn-save-top').classList.remove('hidden');
       toggleInputForm(false);
@@ -2934,7 +3001,6 @@
       const remedies = buildRelatedYadaya(res);
       document.getElementById('panel-ajjhatta').innerHTML = renderSannPredictions(res, true, remedies.mula);
       document.getElementById('panel-pawatti').innerHTML = renderSannPredictions(res, false, remedies.pawatti);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function switchMainTab(tab) {
@@ -2960,6 +3026,92 @@
     function persistSavedRecords(list) {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); return true; } catch (_) { return false; }
     }
+    const CHART_BACKUP_TYPE = 'thawuthti-sann-chart-backup';
+    const BACKUP_MAX_BYTES = 5 * 1024 * 1024;
+
+    function chartBackupInput(data) {
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+      const { name, gender, marital, birthDate, period, birthME, weekday, kozaME, age } = data;
+      if (typeof name !== 'string' || !name.trim() || name.length > 200 || /[<>\u0000-\u001f\u007f]/.test(name)) return null;
+      if (!['male','female'].includes(gender) || !['single','married'].includes(marital || 'single') || !['am','pm'].includes(period || 'am')) return null;
+      const day = birthDate || '';
+      if (typeof day !== 'string' || (day && !/^\d{4}-\d{2}-\d{2}$/.test(day))) return null;
+      if (day) {
+        const date = new Date(day+'T00:00:00Z');
+        if (Number.isNaN(date.getTime()) || date.toISOString().slice(0,10) !== day) return null;
+      }
+      if (!Number.isInteger(birthME) || birthME < 1250 || birthME > 1450 ||
+          !Number.isInteger(kozaME) || kozaME < 1300 || kozaME > 1450 ||
+          !Number.isInteger(age) || age < 1 || age > 108 ||
+          ![0,1,2,3,4,5,6,8].includes(weekday)) return null;
+      return { name:name.trim(), gender, marital:marital || 'single', birthDate:day, period:period || 'am', birthME, weekday, kozaME, age };
+    }
+
+    function savedBackupStatus(msg) {
+      document.getElementById('saved-backup-status').textContent = msg;
+    }
+
+    function exportChartBackup() {
+      const rows = loadSavedRecords();
+      if (!rows.length) { savedBackupStatus('အရန်သိမ်းရန် ဇာတာ မရှိသေးပါ။'); return; }
+      const charts = rows.map(row => chartBackupInput(row.input));
+      if (charts.some(row => !row)) { savedBackupStatus('ဇာတာအချက်အလက်တချို့ မမှန်သဖြင့် အရန်ဖိုင် မထုတ်နိုင်ပါ။'); return; }
+      const payload = JSON.stringify({ format:CHART_BACKUP_TYPE, version:1, charts }, null, 2);
+      const file = new Blob([payload], { type:'application/json' });
+      if (file.size > BACKUP_MAX_BYTES) { savedBackupStatus('အရန်ဖိုင် အရွယ်အစား ၅ MB ကျော်နေပါသည်။'); return; }
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `thawuthti-sann-backup-${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      savedBackupStatus(`ဇာတာ ${toMM(charts.length)} ခု ပါသော အရန်ဖိုင် ထုတ်ထားပါသည်။`);
+    }
+
+    function mergeChartBackup(payload) {
+      if (!payload || payload.format !== CHART_BACKUP_TYPE || payload.version !== 1 || !Array.isArray(payload.charts)) throw new Error('Invalid backup format');
+      const incoming = payload.charts.map(chartBackupInput);
+      if (incoming.some(row => !row)) throw new Error('Invalid saved chart');
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const existing = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(existing) || existing.some(row => !row || typeof row !== 'object' || !row.input)) throw new Error('Unreadable existing chart list');
+      const known = new Set(existing.map(row => JSON.stringify(chartBackupInput(row.input))));
+      const usedIds = new Set(existing.map(row => row.id));
+      const added = [];
+      for (const input of incoming) {
+        const key = JSON.stringify(input);
+        if (known.has(key)) continue;
+        known.add(key);
+        let id = 'import-'+Date.now().toString(36)+'-'+usedIds.size.toString(36);
+        while (usedIds.has(id)) id += '-x';
+        usedIds.add(id);
+        const res = calculateFullChart(input);
+        added.push({ id, input, summary:`${res.mahabote.birthHouse.name}ဖွား • ${PLANETS[res.birthDay].name}` });
+      }
+      return { records:existing.concat(added), added:added.length, skipped:incoming.length-added.length };
+    }
+
+    async function importChartBackup(control) {
+      const file = control.files && control.files[0];
+      control.value = '';
+      if (!file) return;
+      if (file.size > BACKUP_MAX_BYTES) { savedBackupStatus('အရန်ဖိုင် ၅ MB ထက် မကြီးရပါ။'); return; }
+      let merged;
+      try { merged = mergeChartBackup(JSON.parse((await file.text()).replace(/^\uFEFF/, ''))); }
+      catch (_) { savedBackupStatus('သာဝတ္ထိဆန်း အရန်ဖိုင် မှန်ကန်မှုမရှိပါ။ မူလဇာတာများ မပြောင်းလဲပါ။'); return; }
+      if (merged.added && !persistSavedRecords(merged.records)) {
+        savedBackupStatus('ဇာတာများ သိမ်း၍ မရပါ။ မူလဇာတာများ မပြောင်းလဲပါ။'); return;
+      }
+      renderSavedList();
+      savedBackupStatus(`အသစ် ${toMM(merged.added)} ခု သွင်းပြီး၊ ထပ်နေသော ${toMM(merged.skipped)} ခု မသွင်းပါ။`);
+    }
+
+    function escapeSavedText(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -3023,8 +3175,8 @@
       container.innerHTML = filtered.map(rec => `
         <div class="card saved-item">
           <div class="saved-info" onclick="openSavedRecord('${rec.id}')">
-            <div class="summary-name">${rec.input.name}</div>
-            <div class="summary-meta">${rec.summary} • မွေးနှစ် ${toMM(rec.input.birthME)} • အသက် ${toMM(rec.input.age)}</div>
+            <div class="summary-name">${escapeSavedText(rec.input.name)}</div>
+            <div class="summary-meta">${escapeSavedText(rec.summary)} • မွေးနှစ် ${toMM(rec.input.birthME)} • အသက် ${toMM(rec.input.age)}</div>
           </div>
           <div class="saved-actions">
             <button type="button" onclick="openSavedRecord('${rec.id}')" class="btn-soft btn-soft-accent">ဖွင့်မည်</button>
