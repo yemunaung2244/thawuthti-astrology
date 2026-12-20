@@ -644,10 +644,20 @@
     .sheet-strength--pos { color:#165e53; }
     .sheet-strength--neg { color:#922d40; }
     .sheet-strength--zero { color:#455660; }
-    .sheet-karaka-table th:nth-child(1),.sheet-karaka-table th:nth-child(2) { width:20%; }
-    .sheet-karaka-table th:nth-child(3) { width:22%; }
-    .sheet-karaka-table th:nth-child(4) { width:38%; }
-    .sheet-towers .sheet-karaka-name { font-size:10px; line-height:1.35; color:#455660; overflow-wrap:anywhere; }
+    .sheet-karaka-table th:nth-child(1),.sheet-karaka-table th:nth-child(2) { width:15%; }
+    .sheet-karaka-table th:nth-child(3) { width:16%; }
+    .sheet-karaka-table th:nth-child(4) { width:28%; }
+    .sheet-karaka-table th:nth-child(5) { width:26%; }
+    .sheet-towers .sheet-karaka-name,.sheet-towers .sheet-life-kind { font-size:10px; line-height:1.35; color:#455660; overflow-wrap:anywhere; }
+    .sheet-towers .sheet-life-kind { font-weight:600; }
+    @media (max-width:480px) {
+      .sheet-towers { grid-template-columns:minmax(0,.62fr) repeat(2,minmax(0,1.19fr)); }
+      .sheet-towers th { height:24px; box-sizing:border-box; line-height:1.2; overflow-wrap:anywhere; }
+      .sheet-towers td { height:30px; box-sizing:border-box; }
+      .sheet-towers .sheet-zeya-wrap { --zeya-row-height:30px; }
+      .sheet-towers .sheet-strength { font-size:10px; }
+      .sheet-towers .sheet-cord-mark,.sheet-towers .sheet-cord-loop { left:7%; }
+    }
     .sheet-cord-cell { position:relative; }
     .sheet-cord-mark { position:absolute; z-index:1; pointer-events:none; left:14%; top:-1px; bottom:-1px; width:2px; transform:translateX(-50%); background:currentColor; }
     .sheet-cord-good { color:#165e53; }
@@ -2799,7 +2809,8 @@
         cell(r.attaP,r.isNameFirst ? 'sheet-blue' : r.isNameLast ? 'sheet-rose' : r.attaP === birthDay7 ? 'sheet-green' : ''),
         z(r.paraP),
         strength(r.totalStrength),
-        [karakaName(r.paraP), 'sheet-karaka-name']
+        [karakaName(r.paraP), 'sheet-karaka-name'],
+        [r.isLiving ? 'သက်ရှိ' : 'သက်မဲ့', 'sheet-life-kind']
       ]);
       const findNameCord = set => {
         const first = set.rows.findIndex(row => row.isNameFirst);
@@ -2879,8 +2890,8 @@
             ${zeyaOpposition()}
             ${zeyaExplanation ? '<button type="button" class="sheet-zeya-opposition-hit" aria-label="ဆန့်ကျင်မြား ရှင်းလင်းချက်" aria-expanded="false" aria-controls="sheet-zeya-explain" onclick="toggleZeyaExplanation(this)"></button>' : ''}
           </div>
-          ${table('ဂြိုဟ်စား',['အတ္တ','ပရ','အား','ကာရက'],pair(mula.rows),findNameCord(mula),'sheet-karaka-table')}
-          ${table('သက်ရောက်',['အတ္တ','ပရ','အား','ကာရက'],pair(pawatti.rows),findNameCord(pawatti),'sheet-karaka-table')}
+          ${table('ဂြိုဟ်စား',['အတ္တ','ပရ','အား','ကာရက','အမျိုး'],pair(mula.rows),findNameCord(mula),'sheet-karaka-table')}
+          ${table('သက်ရောက်',['အတ္တ','ပရ','အား','ကာရက','အမျိုး'],pair(pawatti.rows),findNameCord(pawatti),'sheet-karaka-table')}
           ${zeyaExplanation ? `<p id="sheet-zeya-explain" class="sheet-zeya-explain hidden">${zeyaExplanation}</p>` : ''}
           ${satugumban ? `<p class="sheet-nit-notice">သတိပြုရန် · ${satugumban.level.split(' (', 1)[0]} သင့်နေပါသည်။</p>` : ''}
         </div>`;
