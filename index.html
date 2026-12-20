@@ -605,7 +605,7 @@
     .sheet-name-arrow path,.sheet-name-arrow circle { vector-effect:non-scaling-stroke; }
     .sheet-name-arrow .arrow-halo { stroke:#fff; stroke-width:3.6; }
     .sheet-name-arrow .arrow-ink { stroke:#963e25; stroke-width:1.4; }
-    .sheet-name-route { color:#963e25; font-size:10px; margin:3px 0 0; line-height:1.6; }
+    .sheet-name-sides { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); color:#455660; font-size:10px; margin:3px 0 0; line-height:1.6; }
     .sheet-namakkhara > span:first-child { grid-column:1/-1; }
     .sheet-namakkhara > span:nth-child(even) { border-right:1.5px solid #486b80; }
     .sheet-namakkhara > span:nth-last-child(-n+2) { border-bottom:0; }
@@ -2659,8 +2659,8 @@
           if (i === to) labels.push('အမည်ဆုံး');
           return `<span class="${p === birthDay7 ? 'sheet-green' : ''}" title="${labels.join(' · ')}">${n(p)}</span>`;
         }).join('');
-        const route = name ? `<figcaption class="sheet-name-route" aria-label="အမည်အစ ${name.firstChar}၊ အမည်ဆုံး ${name.lastChar}${from === to ? '၊ နံတူ' : ''}">${name.firstChar} (${n(name.firstPlanet7)}) → ${name.lastChar} (${n(name.lastPlanet7)})</figcaption>` : '';
-        return `<figure class="sheet-fig"><h3>${title}</h3><div class="sheet-namakkhara">${cells}${namakkharaArrow(from,to)}</div>${route}</figure>`;
+        const sides = '<figcaption class="sheet-name-sides"><span>ဝဲ</span><span>ယာ</span></figcaption>';
+        return `<figure class="sheet-fig"><h3>${title}</h3><div class="sheet-namakkhara">${cells}${namakkharaArrow(from,to)}</div>${sides}</figure>`;
       };
       const date = (input.birthDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
       const birthDate = date ? toMM(`${date[3]} / ${date[2]} / ${date[1]}`) : '—';
@@ -2680,8 +2680,8 @@
           ${chart('ကောဇာမဟာဘုတ်',mapCells(kozaMap),`${n(input.kozaME)} ခု · ${n(yRem)} ကြွင်း`)}
         </div>
         <div class="sheet-middle">
-          ${namakkharaChart('မူလနာမက္ခရတိုင်',input.birthME)}
-          ${namakkharaChart('ကောဇာနာမက္ခရတိုင်',input.kozaME)}
+          ${namakkharaChart('မူ',input.birthME)}
+          ${namakkharaChart('ကော',input.kozaME)}
           <dl class="sheet-meta">
             <div><dt>တွက်</dt><dd>${toMM(calcDate)}</dd></div>
             <div><dt>မွေး</dt><dd>${birthDate}</dd></div>
@@ -2690,7 +2690,7 @@
           </dl>
         </div>
         <div class="sheet-towers">
-          ${table('ဇေယျတိုင်',['မူလ','ကောဇာ'],mula.zeya.map((p,i) => [z(p),z(pawatti.zeya[i])]))}
+          ${table('ဇေယျတိုင်',['နာ','ကော'],mula.zeya.map((p,i) => [z(p),z(pawatti.zeya[i])]))}
           ${table('ဂြိုဟ်စား',['အတ္တ','ပရ'],pair(mula.rows))}
           ${table('သက်ရောက်',['အတ္တ','ပရ'],pair(pawatti.rows))}
         </div>
