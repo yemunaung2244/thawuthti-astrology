@@ -598,6 +598,11 @@
     .sheet-grid span:nth-child(3n) { border-right:0; }
     .sheet-grid span:nth-child(n+7) { border-bottom:0; }
     .sheet-grid span.blank { color:transparent; }
+    .sheet-namakkhara { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:21px; margin-top:2px; }
+    .sheet-namakkhara > span { display:grid; place-items:center; border-bottom:1.5px solid #486b80; min-width:0; font-size:14px; line-height:1; }
+    .sheet-namakkhara > span:first-child { grid-column:1/-1; }
+    .sheet-namakkhara > span:nth-child(even) { border-right:1.5px solid #486b80; }
+    .sheet-namakkhara > span:nth-last-child(-n+2) { border-bottom:0; }
     .sheet-green { background:#FFFFFF; color:#165e53; font-weight:700; }
     .sheet-blue { background:#FFFFFF; color:#245778; font-weight:700; }
     .sheet-rose { background:#FFFFFF; color:#922d40; font-weight:700; }
@@ -2606,7 +2611,15 @@
       const ageMap = mapFromRemainder(ageRem);
       const yRem = remainder(input.kozaME);
       const kozaMap = mapFromRemainder(yRem);
-      const atthaCells = ATTHALAG_GRID;
+      // Traditional Namakkhara starts at (Myanmar birth year - 1) mod 7.
+      // The alternating placement rises from the lowest right/left pair.
+      const namakkharaTop = remainder(input.birthME - 1);
+      const namakkharaOffsets = [0, 6, 5, 4, 3, 2, 1]; // top, then left/right pairs
+      const namakkharaLabels = ['တိုင်ထိပ်', 'လက်ဝဲ ၁', 'လက်ယာ ၁', 'လက်ဝဲ ၂', 'လက်ယာ ၂', 'လက်ဝဲ ၃', 'လက်ယာ ၃'];
+      const namakkhara = namakkharaOffsets.map((offset, i) => {
+        const p = remainder(namakkharaTop + offset);
+        return `<span class="${p === birthDay7 ? 'sheet-green' : ''}" title="${namakkharaLabels[i]}${p === birthDay7 ? ' · မွေးနံ' : ''}">${n(p)}</span>`;
+      }).join('');
       const date = (input.birthDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
       const birthDate = date ? toMM(`${date[3]} / ${date[2]} / ${date[1]}`) : '—';
       const calcDate = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Yangon',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
@@ -2625,7 +2638,7 @@
           ${chart('ကောဇာမဟာဘုတ်',mapCells(kozaMap),`${n(input.kozaME)} ခု · ${n(yRem)} ကြွင်း`)}
         </div>
         <div class="sheet-middle">
-          ${chart('အဋ္ဌလဂ်ခွင်',atthaCells.map(p => p === null ? ['', ''] : cell(PLANETS[p].duration,p === atthalag.gyoSar ? 'sheet-blue' : p === atthalag.thetYauk ? 'sheet-rose' : '')))}
+          <figure class="sheet-fig"><h3>မူလနာမက္ခရတိုင်</h3><div class="sheet-namakkhara">${namakkhara}</div></figure>
           ${chart('မွေးနံခွင်',mapCells(mahabote.map,true))}
           <dl class="sheet-meta">
             <div><dt>တွက်</dt><dd>${toMM(calcDate)}</dd></div>
