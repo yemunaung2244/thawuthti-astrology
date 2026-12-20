@@ -588,8 +588,10 @@
     .sheet-tools button { display:grid; place-items:center; width:41px; height:44px; padding:0; border:0; border-radius:8px; background:none; color:#192329; cursor:pointer; }
     .sheet-tools button:hover,.sheet-tools button:focus-visible { background:#FFFFFF; }
     .sheet-tools svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-    .sheet-upper { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding-top:10px; align-items:start; }
-    .sheet-middle { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.5fr); gap:9px; align-items:start; margin-top:10px; }
+    .sheet-upper,.sheet-middle,.sheet-towers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; align-items:start; }
+    .sheet-upper { padding-top:10px; }
+    .sheet-middle { margin-top:10px; }
+    .sheet-middle .sheet-grid { grid-auto-rows:28px; }
     .sheet-fig { margin:0; min-width:0; text-align:center; }
     .sheet-fig h3,.sheet-towers caption { margin:0 0 4px; padding:0; color:#192329; font-size:12px; font-weight:700; line-height:1.65; text-align:center; }
     .sheet-note { color:#455660; font-size:11px; line-height:1.6; margin:4px 0 0; }
@@ -611,18 +613,16 @@
     .sheet-green { background:#FFFFFF; color:#165e53; font-weight:700; }
     .sheet-blue { background:#FFFFFF; color:#245778; font-weight:700; }
     .sheet-rose { background:#FFFFFF; color:#922d40; font-weight:700; }
-    .sheet-meta { margin:0; font-size:11px; line-height:1.85; min-width:0; overflow-wrap:anywhere; }
-    .sheet-meta div { display:flex; flex-wrap:wrap; column-gap:4px; }
-    .sheet-meta dt { color:#455660; }
-    .sheet-meta dd { margin:0; font-weight:700; }
-    .sheet-meta .sheet-born { color:#165e53; }
-    .sheet-towers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-top:12px; }
+    .sheet-grid .sheet-both { color:#922d40; font-weight:700; }
+    .sheet-grid .sheet-both { text-decoration:underline #245778 2px; text-underline-offset:2px; }
+    .sheet-towers { margin-top:12px; }
     .sheet-towers table { width:100%; border-collapse:collapse; table-layout:fixed; font-variant-numeric:tabular-nums; min-width:0; }
     .sheet-towers th { font-size:10px; color:#455660; padding:1px 0 3px; font-weight:600; }
     .sheet-towers td { text-align:center; padding:1px 0; font-size:15px; height:25px; line-height:1.5; }
     .sheet-towers tbody tr:nth-child(3) td { border-bottom:1.5px solid #486b80; }
-    .sheet-status { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 10px; margin:8px 0 0; font-size:12px; text-align:center; font-weight:700; }
-    .sheet-status span { padding:1px 5px; border-radius:4px; }
+    .sheet-identity { flex:1; min-width:0; }
+    .sheet-status { display:flex; flex-wrap:wrap; gap:2px 8px; margin:3px 0 0; font-size:11px; line-height:1.6; font-weight:700; }
+    .sheet-status span { min-width:0; }
     .sheet-detail { border:1px solid var(--border); border-radius:12px; background:#fff; padding:0 10px 8px; }
     .sheet-detail>summary { cursor:pointer; font-weight:700; padding:9px 0 2px; }
     .sheet-detail .card { margin-top:8px; }
@@ -768,7 +768,10 @@
         <div id="charts-container" class="stack hidden">
           <section class="calc-sheet" aria-label="တွက်ကိန်းအနှစ်ချုပ်">
             <header class="sheet-head">
-              <h2 id="sheet-person" class="sheet-person"></h2>
+              <div class="sheet-identity">
+                <h2 id="sheet-person" class="sheet-person"></h2>
+                <p id="sheet-status" class="sheet-status"></p>
+              </div>
               <div class="sheet-tools"><button type="button" aria-label="ပြင်မည်" title="ပြင်မည်" onclick="toggleInputForm(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='m14 5 5 5M4 20l5-1 12-12a2 2 0 0 0-4-4L5 15l-1 5z'/></svg></button><button type="button" aria-label="ပုံနှိပ်မည်" title="ပုံနှိပ်မည်" onclick="window.print()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M7 8V3h10v5M7 17H4V9h16v8h-3M7 13h10v8H7z'/><path d='M17 11h1'/></svg></button><button type="button" aria-label="ဇာတာအသစ်" title="ဇာတာအသစ်" onclick="startNewSheetChart()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M12 5v14M5 12h14'/></svg></button><button type="button" aria-label="မှတ်တမ်း" title="မှတ်တမ်း" onclick="switchMainTab('saved')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M3 18V6h7l2 3h9l-3 9H3z'/></svg></button></div>
             </header>
             <div id="sheet-body"></div>
@@ -2599,7 +2602,7 @@
 
 
     function renderCompactSheet(res) {
-      const { input, mahabote, atthalag, mula, pawatti, birthDay, birthDay7 } = res;
+      const { input, mahabote, atthalag, mula, pawatti, birthDay7 } = res;
       const order = [null, 'adhipati', null, 'ahtun', 'thaik', 'yaza', 'marana', 'binga', 'puti'];
       const n = value => Number.isInteger(value) ? toMM(value) : '·';
       const chart = (title, cells, note = '') => `<figure class="sheet-fig"><h3>${title}</h3><div class="sheet-grid">${cells.map(([value,cls]) => `<span class="${cls || (value === '' ? 'blank' : '')}">${value}</span>`).join('')}</div>${note ? `<figcaption class="sheet-note">${note}</figcaption>` : ''}</figure>`;
@@ -2661,9 +2664,6 @@
         const sides = '<figcaption class="sheet-name-sides"><span>ဝဲ</span><span>ယာ</span></figcaption>';
         return `<figure class="sheet-fig"><h3>${title}</h3><div class="sheet-namakkhara">${cells}${namakkharaArrow(from,to)}</div>${sides}</figure>`;
       };
-      const date = (input.birthDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      const birthDate = date ? toMM(`${date[3]} / ${date[2]} / ${date[1]}`) : '—';
-      const calcDate = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Yangon',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
       const cell = (p, marker) => [n(p),marker || ''];
       const z = (p) => cell(p,p === birthDay7 ? 'sheet-green' : '');
       const pair = rows => rows.map(r => [
@@ -2671,7 +2671,15 @@
         z(r.paraP)
       ]);
       const table = (title, heads, rows) => `<table><caption>${title}</caption><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(([value,cls]) => `<td class="${cls}">${value}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+      const atthaCells = ATTHALAG_GRID.map(p => {
+        if (p === null) return ['', ''];
+        const isGyoSar = p === atthalag.gyoSar, isThetYauk = p === atthalag.thetYauk;
+        return cell(p, isGyoSar && isThetYauk ? 'sheet-both' : isGyoSar ? 'sheet-rose' : isThetYauk ? 'sheet-blue' : '');
+      });
       document.getElementById('sheet-person').textContent = input.name;
+      document.getElementById('sheet-status').innerHTML = `
+        <span class="sheet-rose">${PLANETS[atthalag.gyoSar].name}ဂြိုဟ်စား</span>
+        <span class="sheet-blue">${PLANETS[atthalag.thetYauk].name}သက်ရောက် · ${n(input.age)} နှစ်</span>`;
       document.getElementById('sheet-body').innerHTML = `
         <div class="sheet-upper">
           ${chart('မူလမဟာဘုတ်',mapCells(mahabote.map),`${n(input.birthME)} ခု · ${n(mahabote.rem)} ကြွင်း`)}
@@ -2681,22 +2689,13 @@
         <div class="sheet-middle">
           ${namakkharaChart('မူ',input.birthME)}
           ${namakkharaChart('ကော',input.kozaME)}
-          <dl class="sheet-meta">
-            <div><dt>တွက်</dt><dd>${toMM(calcDate)}</dd></div>
-            <div><dt>မွေး</dt><dd>${birthDate}</dd></div>
-            <div><dt>အသက်</dt><dd>${n(input.age)} နှစ်</dd></div>
-            <div><dt>မွေးနံ</dt><dd class="sheet-born">${PLANETS[birthDay].name} · ${mahabote.birthHouse.name}ဖွား</dd></div>
-          </dl>
+          ${chart('အဋ္ဌလဂ်ခွင်',atthaCells)}
         </div>
         <div class="sheet-towers">
           ${table('ဇေယျတိုင်',['နာ','ကော'],mula.zeya.map((p,i) => [z(p),z(pawatti.zeya[i])]))}
           ${table('ဂြိုဟ်စား',['အတ္တ','ပရ'],pair(mula.rows))}
           ${table('သက်ရောက်',['အတ္တ','ပရ'],pair(pawatti.rows))}
-        </div>
-        <p class="sheet-status">
-          <span class="sheet-blue">${PLANETS[atthalag.gyoSar].name}ဂြိုဟ်စား</span>
-          <span class="sheet-rose">${PLANETS[atthalag.thetYauk].name}သက်ရောက် · ${n(input.age)} နှစ်</span>
-        </p>`;
+        </div>`;
     }
 
     function startNewSheetChart() {
