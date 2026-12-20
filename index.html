@@ -651,6 +651,10 @@
     .sheet-atta-details .sheet-strength--pos { color:#165e53; }
     .sheet-atta-details .sheet-strength--neg { color:#922d40; }
     .sheet-atta-details tr { break-inside:avoid; }
+    .sheet-atta-details .sheet-wipparit-badge { display:inline-block; margin-inline-start:5px; padding:0 5px; border:1px solid #8a59a5; border-radius:5px; background:#f6effa; color:#512369; font-size:10px; }
+    .sheet-atta-details .sheet-wipparit-change { background:#f6effa; color:#512369; text-align:left; padding-inline-start:7px; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+    .sheet-wipparit-change span { display:block; }
+    .sheet-wipparit-change .sheet-old-value { color:#694775; font-size:10px; }
     .sheet-dasa { margin-top:16px; padding:8px 9px; border:1px solid #d7dfe2; border-radius:8px; }
     .sheet-dasa summary { color:#192329; font-size:13px; font-weight:700; line-height:1.65; cursor:pointer; }
     .sheet-dasa p { margin:6px 0; color:#455660; font-size:11px; line-height:1.65; }
@@ -2860,12 +2864,22 @@
         cell(r.attaP,r.isNameFirst ? 'sheet-blue' : r.isNameLast ? 'sheet-rose' : r.attaP === birthDay7 ? 'sheet-green' : ''),
         z(r.paraP)
       ]);
+      const lifeKind = value => value ? 'သက်ရှိ' : 'သက်မဲ့';
+      const wipparitCell = r => {
+        const before = lifeKind(r.pair.isLiving), after = lifeKind(r.isLiving);
+        const kindChanged = r.wipparitFlippedLiving && before !== after;
+        const elementChanged = r.rawElement !== r.effectiveElement;
+        if (!kindChanged && !elementChanged) return [after,'sheet-life-kind'];
+        const kind = kindChanged ? `<span><span class="sheet-old-value">${before} →</span><strong>${after}</strong></span>` : `<span>${after}</span>`;
+        const element = elementChanged ? `<span class="sheet-old-value">${elementToMM(r.rawElement)} → ${elementToMM(r.effectiveElement)}</span>` : '';
+        return [kind+element,'sheet-life-kind sheet-wipparit-change'];
+      };
       const detailRows = rows => rows.map(r => [
         [n(r.attaP), 'sheet-detail-planet'],
         strength(r.totalStrength),
         // Classify this Attha row. Karaka follows Attha, not its companion planet.
         [karakaName(r.attaP), 'sheet-karaka-name'],
-        [r.isLiving ? 'သက်ရှိ' : 'သက်မဲ့', 'sheet-life-kind']
+        wipparitCell(r)
       ]);
       const findNameCord = set => {
         const first = set.rows.findIndex(row => row.isNameFirst);
@@ -2908,9 +2922,13 @@
         const mark = col === 0 ? cordMark(cord,idx) : '';
         return `<td class="${mark ? `${cls} sheet-cord-cell`.trim() : cls}">${value}${mark}</td>`;
       }).join('')}</tr>`).join('')}</tbody></table>`;
-      const detailGroup = (label, rows) => `<tbody><tr><th class="sheet-detail-group" scope="rowgroup" colspan="4">${label}</th></tr>${detailRows(rows).map(row =>
-        `<tr><th class="${row[0][1]}" scope="row">${row[0][0]}</th>${row.slice(1).map(([value, cls]) => `<td class="${cls}">${value}</td>`).join('')}</tr>`
-      ).join('')}</tbody>`;
+      const detailGroup = (label, set) => {
+        const trigger = set.wipparit === 'pya' ? 'ပြခွင်' : set.wipparit === 'teikkha' ? 'တိက္ခနိစ်' : '';
+        const badge = trigger ? ` <span class="sheet-wipparit-badge">ဝိပ္ပရိတ် · ${trigger}</span>` : '';
+        return `<tbody><tr><th class="sheet-detail-group" scope="rowgroup" colspan="4">${label}${badge}</th></tr>${detailRows(set.rows).map(row =>
+          `<tr><th class="${row[0][1]}" scope="row">${row[0][0]}</th>${row.slice(1).map(([value, cls]) => `<td class="${cls}">${value}</td>`).join('')}</tr>`
+        ).join('')}</tbody>`;
+      };
       const atthaCells = ATTHALAG_GRID.map(p => {
         if (p === null) return ['', ''];
         const isGyoSar = p === atthalag.gyoSar, isThetYauk = p === atthalag.thetYauk;
@@ -2956,8 +2974,8 @@
         <table class="sheet-atta-details">
           <caption>အတ္တတိုင် အသေးစိတ်</caption>
           <thead><tr><th scope="col">အတ္တ</th><th scope="col">အား</th><th scope="col">ကာရက</th><th scope="col">အမျိုး</th></tr></thead>
-          ${detailGroup('ဂြိုဟ်စား', mula.rows)}
-          ${detailGroup('သက်ရောက်', pawatti.rows)}
+          ${detailGroup('ဂြိုဟ်စား', mula)}
+          ${detailGroup('သက်ရောက်', pawatti)}
         </table>
         ${renderAnnualDasa(input, atthalag.thetYauk)}`;
     }
