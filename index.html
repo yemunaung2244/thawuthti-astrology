@@ -2598,9 +2598,9 @@
       const order = [null, 'adhipati', null, 'ahtun', 'thaik', 'yaza', 'marana', 'binga', 'puti'];
       const n = value => Number.isInteger(value) ? toMM(value) : '·';
       const chart = (title, cells, note = '') => `<figure class="sheet-fig"><h3>${title}</h3><div class="sheet-grid">${cells.map(([value,cls]) => `<span class="${cls || (value === '' ? 'blank' : '')}">${value}</span>`).join('')}</div>${note ? `<figcaption class="sheet-note">${note}</figcaption>` : ''}</figure>`;
-      const mapCells = (map, sparse = false) => order.map(id => {
+      const mapCells = map => order.map(id => {
         const p = id === null ? null : map[id];
-        return p === null || (sparse && p !== birthDay7) ? ['', ''] : [n(p), p === birthDay7 ? 'sheet-green' : ''];
+        return p === null ? ['', ''] : [n(p), p === birthDay7 ? 'sheet-green' : ''];
       });
       const remainder = value => ((value % 7) + 7) % 7;
       const mapFromRemainder = rem => {
@@ -2611,15 +2611,18 @@
       const ageMap = mapFromRemainder(ageRem);
       const yRem = remainder(input.kozaME);
       const kozaMap = mapFromRemainder(yRem);
-      // Traditional Namakkhara starts at (Myanmar birth year - 1) mod 7.
+      // Namakkhara uses (year - 1) mod 7: Myanmar birth year for natal, Koza year for current.
       // The alternating placement rises from the lowest right/left pair.
-      const namakkharaTop = remainder(input.birthME - 1);
       const namakkharaOffsets = [0, 6, 5, 4, 3, 2, 1]; // top, then left/right pairs
       const namakkharaLabels = ['တိုင်ထိပ်', 'လက်ဝဲ ၁', 'လက်ယာ ၁', 'လက်ဝဲ ၂', 'လက်ယာ ၂', 'လက်ဝဲ ၃', 'လက်ယာ ၃'];
-      const namakkhara = namakkharaOffsets.map((offset, i) => {
-        const p = remainder(namakkharaTop + offset);
-        return `<span class="${p === birthDay7 ? 'sheet-green' : ''}" title="${namakkharaLabels[i]}${p === birthDay7 ? ' · မွေးနံ' : ''}">${n(p)}</span>`;
-      }).join('');
+      const namakkharaChart = (title, year) => {
+        const top = remainder(year - 1);
+        const cells = namakkharaOffsets.map((offset, i) => {
+          const p = remainder(top + offset);
+          return `<span class="${p === birthDay7 ? 'sheet-green' : ''}" title="${namakkharaLabels[i]}${p === birthDay7 ? ' · မွေးနံ' : ''}">${n(p)}</span>`;
+        }).join('');
+        return `<figure class="sheet-fig"><h3>${title}</h3><div class="sheet-namakkhara">${cells}</div></figure>`;
+      };
       const date = (input.birthDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
       const birthDate = date ? toMM(`${date[3]} / ${date[2]} / ${date[1]}`) : '—';
       const calcDate = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Yangon',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
@@ -2638,8 +2641,8 @@
           ${chart('ကောဇာမဟာဘုတ်',mapCells(kozaMap),`${n(input.kozaME)} ခု · ${n(yRem)} ကြွင်း`)}
         </div>
         <div class="sheet-middle">
-          <figure class="sheet-fig"><h3>မူလနာမက္ခရတိုင်</h3><div class="sheet-namakkhara">${namakkhara}</div></figure>
-          ${chart('မွေးနံခွင်',mapCells(mahabote.map,true))}
+          ${namakkharaChart('မူလနာမက္ခရတိုင်',input.birthME)}
+          ${namakkharaChart('ကောဇာနာမက္ခရတိုင်',input.kozaME)}
           <dl class="sheet-meta">
             <div><dt>တွက်</dt><dd>${toMM(calcDate)}</dd></div>
             <div><dt>မွေး</dt><dd>${birthDate}</dd></div>
