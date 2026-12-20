@@ -624,6 +624,8 @@
     .sheet-cord-mark { position:absolute; z-index:1; pointer-events:none; left:14%; top:-1px; bottom:-1px; width:2px; transform:translateX(-50%); background:currentColor; }
     .sheet-cord-good { color:#165e53; }
     .sheet-cord-bad { color:#922d40; }
+    .sheet-cord-nit { color:#694594; }
+    .sheet-cord-loop { position:absolute; left:14%; top:50%; transform:translate(-50%,-50%); font-size:14px; font-weight:700; line-height:1; }
     .sheet-cord-down.sheet-cord-start,.sheet-cord-up.sheet-cord-end { top:50%; }
     .sheet-cord-up.sheet-cord-start,.sheet-cord-down.sheet-cord-end { bottom:50%; }
     .sheet-cord-start::after,.sheet-cord-end::after { content:""; position:absolute; left:50%; }
@@ -2615,7 +2617,7 @@
 
 
     function renderCompactSheet(res) {
-      const { input, mahabote, atthalag, mula, pawatti, birthDay7 } = res;
+      const { input, mahabote, atthalag, mula, pawatti, birthDay7, satugumban } = res;
       const order = [null, 'adhipati', null, 'ahtun', 'thaik', 'yaza', 'marana', 'binga', 'puti'];
       const n = value => Number.isInteger(value) ? toMM(value) : '·';
       const chart = (title, cells, note = '') => `<figure class="sheet-fig"><h3>${title}</h3><div class="sheet-grid">${cells.map(([value,cls]) => `<span class="${cls || (value === '' ? 'blank' : '')}">${value}</span>`).join('')}</div>${note ? `<figcaption class="sheet-note">${note}</figcaption>` : ''}</figure>`;
@@ -2686,15 +2688,19 @@
       const findNameCord = set => {
         const first = set.rows.findIndex(row => row.isNameFirst);
         const last = set.rows.findIndex(row => row.isNameLast);
-        if (first < 0 || last < 0 || first === last) return null;
+        if (first < 0 || last < 0) return null;
         const match = cord => cord.fromIdx === first && cord.toIdx === last;
         const good = set.goodCords.find(match);
         if (good) return { ...good, tone:'good', kind:'ကောင်းကြိုး' };
         const bad = set.badCords.find(match);
-        return bad ? { ...bad, tone:'bad', kind:'ဆိုးကြိုး' } : null;
+        if (bad) return { ...bad, tone:'bad', kind:'ဆိုးကြိုး' };
+        if (!satugumban) return null;
+        const head = set.rows[first].attaHouse.name, tail = set.rows[last].attaHouse.name;
+        return { fromIdx:first, toIdx:last, tone:'nit', kind:'စတုဂုဗ္ဘာန်နိစ် · အမည်ရပ်တည်ပုံ', label:first === last ? `${head} (အစနှင့်အဖျား နံတူ)` : `${head} → ${tail}` };
       };
       const cordMark = (cord, idx) => {
         if (!cord || idx < Math.min(cord.fromIdx,cord.toIdx) || idx > Math.max(cord.fromIdx,cord.toIdx)) return '';
+        if (cord.fromIdx === cord.toIdx) return `<span class="sheet-cord-loop sheet-cord-${cord.tone}" role="img" aria-label="${cord.kind}: ${cord.label}" title="${cord.kind}: ${cord.label}">↻</span>`;
         const direction = cord.fromIdx < cord.toIdx ? 'down' : 'up';
         const role = idx === cord.fromIdx ? 'start' : idx === cord.toIdx ? 'end' : 'middle';
         const info = role === 'end' ? `role="img" aria-label="${cord.kind}: ${cord.label}" title="${cord.kind}: ${cord.label}"` : 'aria-hidden="true"';
