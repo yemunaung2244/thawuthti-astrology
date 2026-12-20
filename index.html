@@ -620,6 +620,19 @@
     .sheet-towers th { font-size:10px; color:#455660; padding:1px 0 3px; font-weight:600; }
     .sheet-towers td { text-align:center; padding:1px 0; font-size:15px; height:25px; line-height:1.5; }
     .sheet-towers tbody tr:nth-child(3) td { border-bottom:1.5px solid #486b80; }
+    .sheet-cord-cell { position:relative; }
+    .sheet-cord-mark { position:absolute; z-index:1; pointer-events:none; left:14%; top:-1px; bottom:-1px; width:2px; transform:translateX(-50%); background:currentColor; }
+    .sheet-cord-good { color:#165e53; }
+    .sheet-cord-bad { color:#922d40; }
+    .sheet-cord-down.sheet-cord-start,.sheet-cord-up.sheet-cord-end { top:50%; }
+    .sheet-cord-up.sheet-cord-start,.sheet-cord-down.sheet-cord-end { bottom:50%; }
+    .sheet-cord-start::after,.sheet-cord-end::after { content:""; position:absolute; left:50%; }
+    .sheet-cord-start::after { width:5px; height:5px; border-radius:50%; background:currentColor; }
+    .sheet-cord-down.sheet-cord-start::after { top:0; transform:translate(-50%,-50%); }
+    .sheet-cord-up.sheet-cord-start::after { bottom:0; transform:translate(-50%,50%); }
+    .sheet-cord-end::after { width:5px; height:5px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; }
+    .sheet-cord-down.sheet-cord-end::after { bottom:0; transform:translate(-50%,-1px) rotate(45deg); }
+    .sheet-cord-up.sheet-cord-end::after { top:0; transform:translate(-50%,1px) rotate(225deg); }
     .sheet-identity { flex:1; min-width:0; }
     .sheet-status { display:flex; flex-wrap:wrap; gap:2px 8px; margin:3px 0 0; font-size:11px; line-height:1.6; font-weight:700; }
     .sheet-status span { min-width:0; }
@@ -2670,7 +2683,27 @@
         cell(r.attaP,r.isNameFirst ? 'sheet-blue' : r.isNameLast ? 'sheet-rose' : r.attaP === birthDay7 ? 'sheet-green' : ''),
         z(r.paraP)
       ]);
-      const table = (title, heads, rows) => `<table><caption>${title}</caption><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(([value,cls]) => `<td class="${cls}">${value}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+      const findNameCord = set => {
+        const first = set.rows.findIndex(row => row.isNameFirst);
+        const last = set.rows.findIndex(row => row.isNameLast);
+        if (first < 0 || last < 0 || first === last) return null;
+        const match = cord => cord.fromIdx === first && cord.toIdx === last;
+        const good = set.goodCords.find(match);
+        if (good) return { ...good, tone:'good', kind:'ကောင်းကြိုး' };
+        const bad = set.badCords.find(match);
+        return bad ? { ...bad, tone:'bad', kind:'ဆိုးကြိုး' } : null;
+      };
+      const cordMark = (cord, idx) => {
+        if (!cord || idx < Math.min(cord.fromIdx,cord.toIdx) || idx > Math.max(cord.fromIdx,cord.toIdx)) return '';
+        const direction = cord.fromIdx < cord.toIdx ? 'down' : 'up';
+        const role = idx === cord.fromIdx ? 'start' : idx === cord.toIdx ? 'end' : 'middle';
+        const info = role === 'end' ? `role="img" aria-label="${cord.kind}: ${cord.label}" title="${cord.kind}: ${cord.label}"` : 'aria-hidden="true"';
+        return `<span class="sheet-cord-mark sheet-cord-${cord.tone} sheet-cord-${direction} sheet-cord-${role}" ${info}></span>`;
+      };
+      const table = (title, heads, rows, cord = null) => `<table><caption>${title}</caption><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((row, idx) => `<tr>${row.map(([value,cls], col) => {
+        const mark = col === 0 ? cordMark(cord,idx) : '';
+        return `<td class="${mark ? `${cls} sheet-cord-cell`.trim() : cls}">${value}${mark}</td>`;
+      }).join('')}</tr>`).join('')}</tbody></table>`;
       const atthaCells = ATTHALAG_GRID.map(p => {
         if (p === null) return ['', ''];
         const isGyoSar = p === atthalag.gyoSar, isThetYauk = p === atthalag.thetYauk;
@@ -2693,8 +2726,8 @@
         </div>
         <div class="sheet-towers">
           ${table('ဇေယျတိုင်',['နာ','ကော'],mula.zeya.map((p,i) => [z(p),z(pawatti.zeya[i])]))}
-          ${table('ဂြိုဟ်စား',['အတ္တ','ပရ'],pair(mula.rows))}
-          ${table('သက်ရောက်',['အတ္တ','ပရ'],pair(pawatti.rows))}
+          ${table('ဂြိုဟ်စား',['အတ္တ','ပရ'],pair(mula.rows),findNameCord(mula))}
+          ${table('သက်ရောက်',['အတ္တ','ပရ'],pair(pawatti.rows),findNameCord(pawatti))}
         </div>`;
     }
 
