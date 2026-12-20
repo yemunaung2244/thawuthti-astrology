@@ -3381,6 +3381,12 @@ class TraditionalMyanmarCalendar {
         return Object.fromEntries(MAHABOTE_HOUSES.map((house,i)=>[house.id,MAHABOTE_ORDER[(start+i)%7]]));
       };
       const maha = map => split(...[info.firstPlanet7,info.lastPlanet7].map(p=>MAHABOTE_HOUSES.find(h=>map[h.id]===p).name));
+      const namakkhara = year => {
+        const base = mod(year-1);
+        const labels = ['တိုင်ထိပ်','လက်ဝဲ ၁','လက်ယာ ၁','လက်ဝဲ ၂','လက်ယာ ၂','လက်ဝဲ ၃','လက်ယာ ၃'];
+        const planets = [0,6,5,4,3,2,1].map(x=>mod(base+x));
+        return split(labels[planets.indexOf(info.firstPlanet7)],labels[planets.indexOf(info.lastPlanet7)]);
+      };
       const period = set => {
         const first = set.rows.find(r=>r.isNameFirst), last = set.rows.find(r=>r.isNameLast);
         const match = c=>c.fromIdx===first.houseIdx&&c.toIdx===last.houseIdx;
@@ -3392,6 +3398,8 @@ class TraditionalMyanmarCalendar {
         ['မူလမဟာဘုတ်',maha(res.mahabote.map)],
         ['အသက်မဟာဘုတ်',maha(mapYear(res.input.age))],
         ['ကောဇာမဟာဘုတ်',maha(mapYear(res.input.kozaME))],
+        ['မူလနာမက္ခရတိုင်',namakkhara(res.input.birthME)],
+        ['ကောဇာနာမက္ခရတိုင်',namakkhara(res.input.kozaME)],
         ['ဂြိုဟ်စားတိုင်',period(res.mula)],
         ['သက်ရောက်တိုင်',period(res.pawatti)]
       ];
