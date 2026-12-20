@@ -665,11 +665,6 @@
     .heritage-panel[open] summary { margin-bottom:8px; }
     .heritage-caption { color:#455660; font-size:11px; line-height:1.7; margin:4px 0; }
     .heritage-panel .input-field { min-width:0; }
-    .name-compare-results { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-    .name-compare-card { min-width:0; border:1px solid #d7dfe2; border-radius:8px; padding:7px; overflow-wrap:anywhere; }
-    .name-compare-card h3 { margin:0 0 5px; font-size:13px; }
-    .name-compare-card p { margin:0 0 5px; font-size:11px; line-height:1.7; }
-    @media print { .heritage-no-print { display:none!important; } }
     .calendar-reset { justify-self:start; border:1px solid #d7dfe2; border-radius:7px; color:#245778; background:#fff; padding:5px 7px; font:inherit; font-size:11px; cursor:pointer; }
     .sheet-detail { border:1px solid var(--border); border-radius:12px; background:#fff; padding:0 10px 8px; }
     .sheet-detail>summary { cursor:pointer; font-weight:700; padding:9px 0 2px; }
@@ -849,14 +844,6 @@
             <p id="sheet-year-change" class="sheet-year-change hidden" aria-live="polite"></p>
             <div id="sheet-body"></div>
           </section>
-          <details id="name-compare-panel" class="card heritage-panel heritage-no-print">
-            <summary>အမည်နှစ်ခု ယှဉ်ကြည့်ရန်</summary>
-            <label for="compare-name" class="field-label">ယှဉ်ကြည့်မည့် အမည်</label>
-            <input id="compare-name" type="text" class="input-field" maxlength="200" autocomplete="off"/>
-            <button type="button" class="btn-soft btn-soft-accent" onclick="compareChartNames()">ယှဉ်ကြည့်မည်</button>
-            <p id="name-compare-status" class="heritage-caption" role="status"></p>
-            <div id="name-compare-results" class="name-compare-results"></div>
-          </details>
           
           <div hidden class="hidden">
           <div id="chart-overview" class="card"></div>
@@ -2886,10 +2873,6 @@
       currentState.result = null;
       updateKakkinChartContext();
       document.getElementById('in-name').value = '';
-      document.getElementById('compare-name').value = '';
-      document.getElementById('name-compare-panel').open = false;
-      document.getElementById('name-compare-results').textContent = '';
-      document.getElementById('name-compare-status').textContent = '';
       resetCalendarOverrides();
       document.getElementById('btn-save-top').classList.add('hidden');
       document.getElementById('pred-empty').classList.remove('hidden');
@@ -3371,59 +3354,6 @@ class TraditionalMyanmarCalendar {
       out.innerHTML = `<strong>${lunarDateLine(data)}</strong><p class="heritage-caption">${data.tags.length ? data.tags.join(' · ') : 'ဤရက်အတွက် ဥပုသ်၊ အဖိတ်၊ ရက်ရာဇာ သို့မဟုတ် ပြဿဒါး အမှတ်အသား မရှိပါ။'}</p>`;
     }
 
-    function namePlacementComparison(res) {
-      const info = res.nameInfo;
-      if (!info) return null;
-      const split = (a,b) => a === b ? `${a} (နံတူ)` : `${a} → ${b}`;
-      const mod = v => ((v % 7)+7)%7;
-      const mapYear = v => {
-        const start = MAHABOTE_ORDER.indexOf(mod(v));
-        return Object.fromEntries(MAHABOTE_HOUSES.map((house,i)=>[house.id,MAHABOTE_ORDER[(start+i)%7]]));
-      };
-      const maha = map => split(...[info.firstPlanet7,info.lastPlanet7].map(p=>MAHABOTE_HOUSES.find(h=>map[h.id]===p).name));
-      const namakkhara = year => {
-        const base = mod(year-1);
-        const labels = ['တိုင်ထိပ်','လက်ဝဲ ၁','လက်ယာ ၁','လက်ဝဲ ၂','လက်ယာ ၂','လက်ဝဲ ၃','လက်ယာ ၃'];
-        const planets = [0,6,5,4,3,2,1].map(x=>mod(base+x));
-        return split(labels[planets.indexOf(info.firstPlanet7)],labels[planets.indexOf(info.lastPlanet7)]);
-      };
-      const period = set => {
-        const first = set.rows.find(r=>r.isNameFirst), last = set.rows.find(r=>r.isNameLast);
-        const match = c=>c.fromIdx===first.houseIdx&&c.toIdx===last.houseIdx;
-        const suffix = set.goodCords.some(match)?' · ကောင်းကြိုး':set.badCords.some(match)?' · ဆိုးကြိုး':'';
-        return split(first.attaHouse.name,last.attaHouse.name)+suffix;
-      };
-      return [
-        ['အမည်နံ',`${info.firstChar} (${toMM(info.firstPlanet7)}) → ${info.lastChar} (${toMM(info.lastPlanet7)})`],
-        ['မူလမဟာဘုတ်',maha(res.mahabote.map)],
-        ['အသက်မဟာဘုတ်',maha(mapYear(res.input.age))],
-        ['ကောဇာမဟာဘုတ်',maha(mapYear(res.input.kozaME))],
-        ['မူလနာမက္ခရတိုင်',namakkhara(res.input.birthME)],
-        ['ကောဇာနာမက္ခရတိုင်',namakkhara(res.input.kozaME)],
-        ['ဂြိုဟ်စားတိုင်',period(res.mula)],
-        ['သက်ရောက်တိုင်',period(res.pawatti)]
-      ];
-    }
-
-    function compareChartNames() {
-      const current = currentState.result;
-      if (!current) return;
-      const name = document.getElementById('compare-name').value.trim();
-      const out = document.getElementById('name-compare-results');
-      const status = document.getElementById('name-compare-status');
-      if (!name || name.length > 200 || !parseBurmeseName(name)) {
-        out.textContent = '';status.textContent = 'နှိုင်းယှဉ်မည့် မြန်မာအမည်ကို ထည့်ပါ။'; return;
-      }
-      const other = calculateFullChart({...current.input,name});
-      const a = namePlacementComparison(current), b = namePlacementComparison(other);
-      if (!a || !b) { out.textContent = '';status.textContent = 'မြန်မာအမည်နှစ်ခုလုံး ရှိမှ ယှဉ်ကြည့်နိုင်ပါမည်။'; return; }
-      const rows = a.map((row,i)=>row[1]!==b[i][1]);
-      const panel = (label,values)=>`<div class="name-compare-card"><h3>${escapeSavedText(label)}</h3>${values.map(([k,v],i)=>`<p>${k}<br>${rows[i]?`<strong>${v}</strong>`:v}</p>`).join('')}</div>`;
-      out.innerHTML = panel(current.input.name,a)+panel(name,b);
-      const differences = a.filter((_,i)=>rows[i]).map(row=>row[0]);
-      status.textContent = differences.length ? `ကွာခြားချက်: ${differences.join('၊ ')}။ မွေးရက်နဲ့ ဇာတာကို မပြောင်းထားပါ။` : 'အမည်နံနဲ့ တိုင်ရပ်ပုံ မကွာပါ။ မူလဇာတာ မပြောင်းပါ။';
-    }
-
     function yangonCivilDate(now = new Date()) {
       const vals = Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
         timeZone:'Asia/Yangon',year:'numeric',month:'2-digit',day:'2-digit'
@@ -3550,9 +3480,6 @@ class TraditionalMyanmarCalendar {
       updateKakkinChartContext();
       renderCharts(res);
       renderCompactSheet(res, changed);
-      const comparePanel = document.getElementById('name-compare-panel');
-      if (comparePanel.open && document.getElementById('compare-name').value.trim()) compareChartNames();
-      else { document.getElementById('name-compare-results').textContent = ''; document.getElementById('name-compare-status').textContent = ''; }
       document.getElementById('charts-container').classList.remove('hidden');
       document.getElementById('btn-save-top').classList.remove('hidden');
       toggleInputForm(false);
