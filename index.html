@@ -645,7 +645,6 @@
     .pred-focus-select select { width:100%; min-height:44px; }
     .pred-all-toggle > summary { cursor:pointer; color:#245778; font-weight:700; font-size:13px; padding:8px 0; }
     .pred-all-toggle > .subtab-bar { margin-bottom:8px; }
-    .reason-prose .pred-strength-scale { color:#455660; font-size:11px; }
     .sheet-atta-details { width:100%; margin-top:16px; table-layout:fixed; border-collapse:collapse; font-variant-numeric:tabular-nums; }
     .sheet-atta-details caption { padding:0 0 5px; color:#192329; font-size:13px; font-weight:700; line-height:1.65; text-align:left; }
     .sheet-atta-details th,.sheet-atta-details td { padding:4px 3px; border-bottom:1px solid #d7dfe2; text-align:center; color:#455660; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
@@ -2103,9 +2102,7 @@
       const unique = values => [...new Set(values.map(p => p?.trim()).filter(Boolean))];
       const bodyHtml = unique(bodyParagraphs.map(p => p && conversationalPredictionProse(p))).map(p => p.startsWith('<div') ? p : `<p class="pred-para">${p}</p>`).join('');
       const reasons = unique(reasonParagraphs.map(p => p && conversationalPredictionProse(p)));
-      const scaleNote = reasons.some(p => /[၀-၉]%/.test(p))
-        ? '<p class="pred-strength-scale">၁ မတ် = ၁၂.၅%။ ဒါက ရိုးရာတွက်ကိန်းရဲ့ အားဖြစ်ပြီး ဖြစ်လာနိုင်ခြေ မဟုတ်ပါဘူး။</p>' : '';
-      const reasonHtml = reasons.map(p => `<p>${p}</p>`).join('') + scaleNote;
+      const reasonHtml = reasons.map(p => `<p>${p}</p>`).join('');
       return `
         <article class="card">
           <div class="pred-card-head">
@@ -2690,7 +2687,7 @@
               : '<strong>ရှောင်ရန်နေ့များ</strong> — ဒီနှစ် ရှောင်ရန်အဖြစ် သီးသန့်ရွေးထားတဲ့ နေ့နံ မရှိပါဘူး။'
           ],
           [
-            'သင်ခန်းစာ (၈) ဥပဒေအရ ပဝတ္တိအတ္တတိုင်တွင် +၂၅% မှ +၈၇.၅% အားကောင်းသော ဂြိုဟ်များကို ဆောင်ရန်၊ −၂၅% မှ −၁၀၀% အားဆိုးသော ဂြိုဟ်များကို ရှောင်ရန်အဖြစ် သတ်မှတ်ထားသည်။',
+            'ပဝတ္တိအတ္တတိုင်တွင် +၂၅% မှ +၈၇.၅% အားကောင်းသော ဂြိုဟ်များကို ဆောင်ရန်၊ −၂၅% မှ −၁၀၀% အားဆိုးသော ဂြိုဟ်များကို ရှောင်ရန်အဖြစ် သတ်မှတ်ထားသည်။',
             '+၁၂.၅%၊ ၀%၊ −၁၂.၅% အားရှိသော ဂြိုဟ်များသည် သာမန်အလယ်အလတ်နေ့များဖြစ်၍ နေ့စဉ်ပုံမှန်အလုပ်များ ဆောင်ရွက်နိုင်သည်။',
             saungNames ? `ဆောင်ရန်ဘက်မှာ ${scores(res.saungPlanets)} ကို တွေ့ပါတယ်။` : '',
             shaungNames ? `ရှောင်ရန်ဘက်မှာ ${scores(res.shaungPlanets)} ကို တွေ့ပါတယ်။` : ''
@@ -3147,7 +3144,7 @@
       const nameNote = !nm ? '' : nm.h2.good
         ? 'အမည်အဖျားက ကောင်းဌာနရပ်လို့ အမည်အရ အားပေးနိုင်တဲ့အပိုင်းကိုလည်း တွဲဖတ်ထားပါတယ်။'
         : 'အမည်အဖျားက အနိဋ္ဌဌာနရပ်လို့ ရလဒ်ပိုင်းကို အလောတကြီး မဆုံးဖြတ်ဖို့ပါ ထည့်ဖတ်ထားပါတယ်။';
-      return makePredictionCard('ဂြိုဟ်စားမဟာဘုတ် · ကျမ်း အခန်း (၃)', '', '',
+      return makePredictionCard('ဂြိုဟ်စားမဟာဘုတ်', '', '',
         [emphasis + ' ' + angle + (nameNote ? ' '+nameNote : '')],
         [`စားနေတဲ့ ${PLANETS[p].name}ကို မွေးနံကစတဲ့ အဋ္ဌလဂ်ကာရကအစဉ်မှာ တိုက်လို့ <strong>${k.name}ကာရက</strong> ရပါတယ်။ မူလမဟာဘုတ်မှာတော့ ${house.name}ဌာနဖြစ်ပါတယ်။ ဒီကာရကက ဂြိုဟ်စားမဟာဘုတ်အတွက် ဖြစ်ပြီး ဆန်းတိုင်အဟောမှာ သုံးတဲ့ ပရတိုင်ကပ်ဂြိုဟ်ကာရကနဲ့ သီးခြားပါ။`]);
     }
