@@ -625,6 +625,8 @@
     .sheet-zeya-opposition-hit { position:absolute; z-index:3; inset-inline:27%; bottom:0; height:calc(7 * var(--zeya-row-height)); border:0; background:transparent; padding:0; cursor:pointer; }
     .sheet-zeya-opposition-hit:focus-visible { outline:2px solid #245778; outline-offset:-2px; border-radius:5px; }
     .sheet-zeya-explain { grid-column:1/-1; margin:0; color:#455660; border:1px solid #d7dfe2; border-radius:8px; padding:6px 8px; font-size:11px; line-height:1.65; }
+    .sheet-zeya-explain p { margin:0; }
+    .sheet-zeya-explain p + p { margin-top:4px; }
     .saved-transfer { display:flex; flex-wrap:wrap; gap:6px; }
     .saved-transfer-help { margin:0; font-size:11px; color:#455660; }
     .sheet-towers { margin-top:12px; grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.96fr); }
@@ -776,6 +778,15 @@
     .booklet-export-content > .booklet-cover { height:100%; aspect-ratio:auto; padding:64px; }
     .booklet-export-page .booklet-chapter { margin:0; }
     .booklet-export-page .calc-sheet { padding:0; border:0; }
+    :is(#booklet-report,.booklet-export-page) .booklet-chart-notes { margin:10px 0 0; }
+    :is(#booklet-report,.booklet-export-page) .booklet-chart-notes > * + * { margin-top:8px; }
+    :is(#booklet-report,.booklet-export-page) .booklet-chart-notes :is(.sheet-zeya-explain,.sheet-nit-notice) {
+      font-size:15pt; line-height:1.65; padding:8px 12px;
+    }
+    :is(#booklet-report,.booklet-export-page) .booklet-chart-notes .sheet-nit-notice { text-align:left; }
+    .booklet-export-page .booklet-chart-notes :is(.sheet-zeya-explain,.sheet-nit-notice) {
+      font-family:'Modern Sann Text',sans-serif;
+    }
     .booklet-export-page .sheet-upper { padding-top:0; }
     .booklet-export-page .card { box-shadow:none; }
     .booklet-export-page .pill { box-shadow:none; border:1px solid currentColor; }
@@ -827,7 +838,7 @@
     }
   </style>
   <script src="./vendor/html2canvas-1.4.1.min.js?v=2" defer></script>
-  <script src="./pdf-export.js?v=6" defer></script>
+  <script src="./pdf-export.js?v=7" defer></script>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./app-icon-192.png" />
 </head>
@@ -3471,14 +3482,15 @@
         const info = role === 'end' ? `role="img" aria-label="${cord.kind}: ${cord.label}" title="${cord.kind}: ${cord.label}"` : 'aria-hidden="true"';
         return `<span class="sheet-cord-mark sheet-cord-${cord.tone} sheet-cord-${direction} sheet-cord-${role}" ${info}></span>`;
       };
-      let zeyaExplanation = '';
+      const zeyaNotes = [];
+      const zeyaNoteReason = 'အားပမာဏတူပြီး တစ်ဖက်က ကောင်းအား၊ တစ်ဖက်က ဆိုးအား ဖြစ်လို့ နာတိုင်ကနေ ကောတိုင်ကို မြားနဲ့ ဆက်ပြထားပါတယ်။';
       const zeyaOpposition = () => {
         const lines = mula.zeya.map((p, from) => {
           const to = pawatti.zeya.indexOf(p);
           const weight = ZEYA_HOUSES[from].weight;
           if (!weight || to < 0 || ZEYA_HOUSES[to].weight !== -weight) return '';
           const natal = ZEYA_HOUSES[from], current = ZEYA_HOUSES[to];
-          zeyaExplanation = `${PLANETS[p].name}ဂြိုဟ် (${n(p)}) က နာဘက် ${natal.name}၊ ကောဘက် ${current.name} မှာ ရပ်ပါတယ်။ ဂြိုဟ်တစ်လုံးတည်းက အားတူပြီး အကောင်း/အဆိုး ဆန့်ကျင်ဘက်ဖြစ်တဲ့ ဌာနနှစ်ခုမှာ ရပ်နေလို့ နာကနေ ကောဘက်ကို ဆက်ပြထားတာပါ။`;
+          zeyaNotes.push(`${PLANETS[p].name}ဂြိုဟ် (${n(p)}) ရဲ့ နာတိုင်နေရာက ${natal.name}၊ ကောတိုင်နေရာက ${current.name} ဖြစ်ပါတယ်။`);
           // Coordinates are percentages of the table body, leaving the digits unobscured.
           const y1 = (from+.5)*100/7, y2 = (to+.5)*100/7;
           const d = `M 34 ${y1} L 66 ${y2}`;
@@ -3534,13 +3546,13 @@
           <div class="sheet-zeya-wrap">
             ${table('ဇေယျတိုင်',['နာ','ကော'],mula.zeya.map((p,i) => [z(p),z(pawatti.zeya[i])]),null,'sheet-zeya')}
             ${zeyaOpposition()}
-            ${zeyaExplanation ? '<button type="button" class="sheet-zeya-opposition-hit" aria-label="ဆန့်ကျင်မြား ရှင်းလင်းချက်" aria-expanded="false" aria-controls="sheet-zeya-explain" onclick="toggleZeyaExplanation(this)"></button>' : ''}
+            ${zeyaNotes.length ? '<button type="button" class="sheet-zeya-opposition-hit" aria-label="ဆန့်ကျင်မြား ရှင်းလင်းချက်" aria-expanded="false" aria-controls="sheet-zeya-explain" onclick="toggleZeyaExplanation(this)"></button>' : ''}
           </div>
           ${table('ဂြိုဟ်စား',['အတ္တ','ပရ'],pair(mula.rows),findNameCord(mula))}
           ${table('သက်ရောက်',['အတ္တ','ပရ'],pair(pawatti.rows),findNameCord(pawatti))}
           <table id="sheet-angawizza-current" class="sheet-angawizza" data-akha="${angawizzaNow.key}" data-name-first="${res.nameInfo?.firstPlanet7 ?? '-'}" data-name-last="${res.nameInfo?.lastPlanet7 ?? '-'}">${renderCurrentAngawizza(angawizzaNow,res.nameInfo?.firstPlanet7,res.nameInfo?.lastPlanet7)}</table>
-          ${zeyaExplanation ? `<p id="sheet-zeya-explain" class="sheet-zeya-explain hidden">${zeyaExplanation}</p>` : ''}
-          ${satugumban ? `<p class="sheet-nit-notice">သတိပြုရန် · ${satugumban.level.split(' (', 1)[0]} သင့်နေပါသည်။</p>` : ''}
+          ${zeyaNotes.length ? `<div id="sheet-zeya-explain" class="sheet-zeya-explain hidden">${zeyaNotes.map(note=>`<p>${note}</p>`).join('')}<p>${zeyaNoteReason}</p></div>` : ''}
+          ${satugumban ? `<p class="sheet-nit-notice">သတိပြုရန်။ ${satugumban.level.split(' (', 1)[0]} သင့်နေပါတယ်။</p>` : ''}
         </div>
         <details class="sheet-atta-toggle">
           <summary id="sheet-atta-title">အတ္တတိုင် အသေးစိတ်</summary>
@@ -4271,6 +4283,22 @@ class TraditionalMyanmarCalendar {
       appendix.forEach(node => node.remove());
       sheet.classList.add('calc-sheet');
       chart.append(sheet);
+      // Export each chart note once, independently of the interactive grid and its toggle.
+      const chartNotes = sheet.querySelectorAll('.sheet-towers > :is(.sheet-zeya-explain,.sheet-nit-notice)');
+      if (chartNotes.length) {
+        const notes = document.createElement('section');
+        notes.className = 'booklet-chart-notes';
+        for (const entry of chartNotes) {
+          entry.classList.remove('hidden');
+          if (entry.matches('.sheet-nit-notice')) {
+            const text = document.createElement('span');
+            text.append(...entry.childNodes);
+            entry.append(text);
+          }
+          notes.append(entry);
+        }
+        chart.append(notes);
+      }
       if (short) {
         const section = addChapter('အဓိကအဟော','booklet-short-reading');
         for (const [id,label] of [

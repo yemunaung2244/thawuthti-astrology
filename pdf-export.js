@@ -10,7 +10,7 @@
   const unicodeHex = text => Array.from({length:text.length},(_,i)=>text.charCodeAt(i).toString(16).toUpperCase().padStart(4,'0')).join('');
   const cidHex = value => value.toString(16).toUpperCase().padStart(4,'0');
   const FONT_FAMILY = 'Modern Sann Text';
-  const VECTOR_BLOCK = '.pred-para,.reason-prose p,.pred-card-title,.pred-card-head .pill > span,.booklet-export-number';
+  const VECTOR_BLOCK = '.pred-para,.reason-prose p,.pred-card-title,.pred-card-head .pill > span,.booklet-export-number,.booklet-chart-notes .sheet-zeya-explain p,.booklet-chart-notes .sheet-nit-notice > span';
   let openTypeReady;
 
   function fontMetrics(bytes) {
