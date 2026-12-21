@@ -3278,13 +3278,11 @@
       };
       const detailRows = set => {
         const byAttaPlanet = new Map(set.rows.map(r => [r.attaP,r]));
-        // For this table compare the same Atta planet, not its Para companion.
-        // The Mula set supplies Na; the Pawatti set supplies Ko.
+        // Use the row's Atta house plus its Para companion's house in Na (Mula) or Ko (Pawatti).
         return VUDDHI_ORDER.map(p => byAttaPlanet.get(p)).filter(Boolean).map(r => {
-          const h = ZEYA_HOUSES[set.zeya.indexOf(r.attaP)];
           return [
             [PLANETS[r.attaP].name, 'sheet-detail-planet'],
-            h ? strengthPercent(r.attaHouse.weight + h.weight) : ['·','sheet-strength'],
+            strengthPercent(r.totalStrength),
             [attaKarakaName(r.attaP), 'sheet-karaka-name'],
             wipparitCell(r)
           ];
