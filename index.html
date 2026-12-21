@@ -673,10 +673,10 @@
     .sheet-dasa thead th:nth-child(2) { width:37%; }
     .sheet-dasa time { display:block; white-space:nowrap; font-size:11px; }
     .sheet-dasa time span { display:block; }
-    .sub-dasa-form { display:flex; flex-wrap:wrap; align-items:end; gap:8px; margin:8px 0; }
-    .sub-dasa-form label { display:grid; gap:4px; min-width:66px; flex:1; color:#455660; font-size:12px; }
-    .sub-dasa-form input,.sub-dasa-form select { min-width:0; width:100%; padding:6px; font:inherit; color:#192329; background:#fff; border:1px solid #dce3e7; border-radius:6px; }
-    .sub-dasa-form button { flex-basis:100%; }
+
+
+
+
     .sheet-dasa tbody tr[aria-current="true"] > * { background:#edf6f3; color:#165e53; font-weight:700; }
     .sheet-cord-cell { position:relative; }
     .sheet-cord-mark { position:absolute; z-index:1; pointer-events:none; left:14%; top:-1px; bottom:-1px; width:2px; transform:translateX(-50%); background:currentColor; }
@@ -3161,94 +3161,6 @@
     }
 
 
-    // Chapter 1's life-period table is expressed in 30-day units for each
-    // month. It is separate from the app's unchanged 365-day annual schedule.
-    function calculateLifeSubDasa(birthDay, years, months, days) {
-      let i=ATTHALAG_ORDER.indexOf(birthDay);
-      if (i<0 || !Number.isInteger(years) || years<0 || years>=108 ||
-          !Number.isInteger(months) || months<0 || months>11 || !Number.isInteger(days) || days<0 || days>29) return null;
-      let remaining=years*360+months*30+days, fromBirth=0;
-      for(let step=0;step<8;step++){
-        const p=ATTHALAG_ORDER[i], length=PLANETS[p].duration*360;
-        if(remaining<length){
-          const unit=length/8, active=Math.floor(remaining/unit);
-          return {p, sleeping:SAMASAT[p], remaining, length, active, unit, fromBirth, rows:ATTHALAG_ORDER.map((_,j)=>({
-            planet:ATTHALAG_ORDER[(i+j)%8], from:j*unit, until:(j+1)*unit,
-            state:j===active?'ဝင်ဆဲ':j<active?'စားပြီး':'စားရန်ကျန်'
-          }))};
-        }
-        remaining-=length; fromBirth+=length; i=(i+1)%8;
-      }
-      return null;
-    }
-
-    function dailySubDasa(day,time) {
-      const i=ATTHALAG_ORDER.indexOf(day);
-      if(i<0 || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
-      const [h,m]=time.split(':').map(Number), minutes=h*60+m;
-      const active=Math.floor(minutes/180);
-      return {active, elapsed:minutes%180, remaining:180-minutes%180, rows:ATTHALAG_ORDER.map((_,j)=>({
-        planet:ATTHALAG_ORDER[(i+j)%8],from:180*j,until:180*(j+1),state:j===active?'ဝင်ဆဲ':j<active?'စားပြီး':'စားရန်ကျန်'
-      }))};
-    }
-
-    function dasaUnitText(d) {
-      return `${toMM(Math.floor(d/360))} နှစ် ${toMM(Math.floor(d%360/30))} လ ${toMM(d%30)} ရက်`;
-    }
-
-    function dasaTimeText(m) {
-      return `${toMM(String(Math.floor(m/60)).padStart(2,'0'))}:${toMM(String(m%60).padStart(2,'0'))}`;
-    }
-
-    function subDasaRows(rows,fmt) {
-      return `<table class="sheet-atta-details"><thead><tr><th>ဂြိုဟ်</th><th>အစ–အဆုံး</th><th>အနေအထား</th></tr></thead><tbody>${rows.map(r=>`<tr${r.state==='ဝင်ဆဲ'?' aria-current="true"':''}><th scope="row">${PLANETS[r.planet].name}</th><td>${fmt(r.from)} မှ ${fmt(r.until)}</td><td>${r.state}</td></tr>`).join('')}</tbody></table>`;
-    }
-
-    function renderSupplementalDasa(res) {
-      const days=ATTHALAG_ORDER.map(p=>`<option value="${p}"${p===res.birthDay?' selected':''}>${PLANETS[p].name}</option>`).join('');
-      return `<details class="sheet-dasa booklet-interactive-detail"><summary>ဂြိုဟ်စား / ဂြိုဟ်အိပ် အန္တရဒသာ</summary>
-        <p>ကျမ်း အခန်း (၁) ကိန်းစိတ်အတိုင်း ပြည့်ပြီးအသက်နှင့် လ၊ ရက်ကို ထည့်ပါ။ ဒီအပိုင်းက ၃၆၅ ရက် သက်ရောက်ဒသာနဲ့ သီးခြားပါ။</p>
-        <form class="sub-dasa-form" onsubmit="updateLifeSubDasa(event)">
-          <label>နှစ်<input name="years" type="number" inputmode="numeric" min="0" max="107" required></label>
-          <label>လ<input name="months" type="number" inputmode="numeric" min="0" max="11" required></label>
-          <label>ရက်<input name="days" type="number" inputmode="numeric" min="0" max="29" required></label>
-          <button type="submit" class="btn-soft btn-soft-accent">အန္တရဒသာတွက်ရန်</button>
-        </form><div class="sub-dasa-result" aria-live="polite"></div></details>
-        <details class="sheet-dasa booklet-interactive-detail"><summary>မွေးနေ့ / မေးနေ့ အန္တရဒသာ · ၃ နာရီစီ</summary>
-        <p>မွေးချိန်တွက်ရင် မွေးနေ့နှင့် မွေးချိန်ကို၊ မေးချိန်တွက်ရင် မေးတဲ့နေ့နှင့် အချိန်ကို ရွေးပါ။</p>
-        <form class="sub-dasa-form" onsubmit="updateDailySubDasa(event)">
-          <label>နေ့နံ<select name="weekday">${days}</select></label>
-          <label>အချိန်<input name="clock" type="time" required></label>
-          <button type="submit" class="btn-soft btn-soft-accent">နေ့ဒသာတွက်ရန်</button>
-        </form><div class="sub-dasa-result" aria-live="polite"></div></details>`;
-    }
-
-    function updateLifeSubDasa(event) {
-      event.preventDefault();
-      const res=currentState.result;
-      if(!res) return;
-      const f=event.currentTarget,data=new FormData(f);
-      const values=['years','months','days'].map(k=>data.get(k));
-      const x=values.some(v=>v===''||v===null)?null:calculateLifeSubDasa(res.birthDay,...values.map(Number));
-      const out=f.nextElementSibling;
-      if(!x){out.textContent='ပြည့်ပြီး အသက်၊ လ၊ ရက်ကို ပြန်စစ်ပါ။';return;}
-      const spent=x.remaining-x.active*x.unit;
-      out.innerHTML=`<p><strong>${PLANETS[x.p].name} သထူလ · ${PLANETS[x.sleeping].name} ဂြိုဟ်အိပ်</strong><br>
-      သထူလ ဂတ ${dasaUnitText(x.remaining)} · ဂမျ ${dasaUnitText(x.length-x.remaining)}<br>
-      <strong>${PLANETS[x.rows[x.active].planet].name} အန္တရ</strong> · ဂတ ${dasaUnitText(spent)} · ဂမျ ${dasaUnitText(x.unit-spent)}</p>${subDasaRows(x.rows,dasaUnitText)}`;
-    }
-
-    function updateDailySubDasa(event) {
-      event.preventDefault();
-      const f=event.currentTarget,data=new FormData(f);
-      const day=Number(data.get('weekday')),clock=data.get('clock');
-      const x=dailySubDasa(day,clock);
-      const out=f.nextElementSibling;
-      if(!x){out.textContent='နေ့နံနဲ့ အချိန်ကို ပြန်စစ်ပါ။';return;}
-      out.innerHTML=`<p>${PLANETS[day].name} · ${dasaTimeText(Number(clock.slice(0,2))*60+Number(clock.slice(3)))}<br>
-      <strong>${PLANETS[x.rows[x.active].planet].name} အန္တရ</strong> · ဂတ ${dasaTimeText(x.elapsed)} · ဂမျ ${dasaTimeText(x.remaining)}</p>${subDasaRows(x.rows,dasaTimeText)}`;
-    }
-
     function renderCompactSheet(res, changed = '') {
       const { input, mahabote, atthalag, mula, pawatti, birthDay7, satugumban } = res;
       const order = [null, 'adhipati', null, 'ahtun', 'thaik', 'yaza', 'marana', 'binga', 'puti'];
@@ -3473,8 +3385,7 @@
         </details>
         ${renderAnnualDasa(input, atthalag.thetYauk)}
         ${renderParivara(res)}
-        ${renderFourPillarAudit(res)}
-        ${renderSupplementalDasa(res)}`;
+        ${renderFourPillarAudit(res)}`;
     }
 
     function startNewSheetChart() {
@@ -4115,8 +4026,7 @@ class TraditionalMyanmarCalendar {
         for (const attr of ['id','aria-controls','aria-labelledby','aria-describedby','tabindex']) node.removeAttribute(attr);
         if (node.getAttribute('role') === 'button') node.removeAttribute('role');
       }
-      copy.querySelectorAll('.booklet-interactive-detail').forEach(node => { if (!node.querySelector('.sub-dasa-result table')) node.remove(); });
-      copy.querySelectorAll('button,select,input,script,.sub-dasa-form').forEach(node => node.remove());
+      copy.querySelectorAll('button,select,input,script').forEach(node => node.remove());
       copy.querySelectorAll('details').forEach(detail => {
         const part = document.createElement('div');
         part.className = detail.className;
