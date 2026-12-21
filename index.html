@@ -3242,9 +3242,14 @@
     ];
 
     function findAngawizzaCord(from, to) {
-      return ANGAWIZZA_DIRECTIONAL_CORDS.find(cord => cord.from === from && cord.to === to)
-        || ANGAWIZZA_CORDS.find(({houses:[upper,lower]}) =>
-          Math.min(from,to) === upper && Math.max(from,to) === lower);
+      const directed = ANGAWIZZA_DIRECTIONAL_CORDS.find(cord => cord.from === from && cord.to === to);
+      if (directed) return directed;
+      for (const cord of ANGAWIZZA_CORDS) {
+        const [upper,lower] = cord.houses;
+        // The original cords run from the lower (cause/root) to the upper house.
+        if (from === lower && to === upper) return cord;
+        if (from === upper && to === lower) return { ...cord, name:cord.name.replace(/ကြိုး$/, 'ဇောက်ထိုးကြိုး') };
+      }
     }
 
     function angawizzaNameArrow(row, from, to, label, cord) {
