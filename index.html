@@ -754,10 +754,24 @@
     body.booklet-open { overflow:hidden; }
     #booklet-preview { position:fixed; inset:0; z-index:100; overflow:auto; overscroll-behavior:contain; background:#eeeae3; }
     .booklet-toolbar { position:sticky; z-index:2; top:0; display:flex; justify-content:center; flex-wrap:wrap; gap:8px; padding:calc(8px + env(safe-area-inset-top)) 12px 9px; background:#fff; border-bottom:1px solid #dcd4c6; }
-    .booklet-toolbar button,.sheet-pdf-button { font:inherit; font-weight:700; color:#722d22; background:#fff; border:1px solid currentColor; border-radius:8px; padding:7px 12px; min-height:42px; cursor:pointer; }
+    .booklet-toolbar :is(button,a),.sheet-pdf-button { font:inherit; font-weight:700; color:#722d22; background:#fff; border:1px solid currentColor; border-radius:8px; padding:7px 12px; min-height:42px; cursor:pointer; }
     .booklet-toolbar .booklet-save { color:#fff; background:#722d22; border-color:#722d22; }
     .booklet-export-help { flex:0 0 100%; margin:0; color:#455660; font-size:11px; line-height:1.6; text-align:center; }
     .booklet-export-help span { display:block; }
+    .booklet-toolbar :is(a,button) { display:inline-flex; align-items:center; justify-content:center; }
+    .booklet-toolbar a { text-decoration:none; }
+    .booklet-toolbar [hidden] { display:none!important; }
+    .booklet-toolbar button:disabled { opacity:.5; cursor:default; }
+    .booklet-export-stage { position:fixed; top:0; left:0; width:794px; z-index:-1; pointer-events:none; background:#fff; }
+    .booklet-export-page { position:relative; box-sizing:border-box; width:794px; height:1123px; padding:49px; background:#fff; color:#292420; font-size:15pt; line-height:1.65; overflow:hidden; }
+    .booklet-export-page > .booklet-export-content { width:100%; height:100%; display:flow-root; }
+    .booklet-export-content > .booklet-cover { height:100%; aspect-ratio:auto; padding:64px; }
+    .booklet-export-page .booklet-chapter { margin:0; }
+    .booklet-export-page .calc-sheet { padding:0; border:0; }
+    .booklet-export-page .sheet-upper { padding-top:0; }
+    .booklet-export-page .card { box-shadow:none; }
+    .booklet-export-page :is(.pred-para,.reason-prose p,.booklet-note,.booklet-detail-heading) { font-size:15pt; line-height:1.65; }
+    .booklet-export-page .booklet-export-number { position:absolute; right:49px; bottom:14px; margin:0; font-size:10pt; color:#7a6b5c; }
     .sheet-pdf-button { width:100%; }
     .pred-header .sheet-pdf-button { width:auto; }
     .booklet-pred-action { display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; }
@@ -801,6 +815,8 @@
       #booklet-report thead { display:table-header-group; }
     }
   </style>
+  <script src="./vendor/html2canvas-1.4.1.min.js" defer></script>
+  <script src="./pdf-export.js" defer></script>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./app-icon-192.png" />
 </head>
@@ -1151,11 +1167,12 @@
   <section id="booklet-preview" aria-label="ဇာတာနှင့် အဟော PDF အစမ်းကြည့်ရန်" hidden>
     <div class="booklet-toolbar">
       <button type="button" onclick="closeChartBooklet()">နောက်သို့</button>
-      <button type="button" id="booklet-save" class="booklet-save" aria-describedby="booklet-export-help" onclick="printChartBooklet()">PDF သိမ်း / မျှဝေ</button>
+      <a id="booklet-save" class="booklet-save" hidden>PDF သိမ်းရန်</a>
+      <button type="button" id="booklet-share" hidden>PDF မျှဝေရန်</button>
+      <button type="button" id="booklet-retry" hidden>ပြန်ထုတ်ရန်</button>
       <p class="booklet-export-help" id="booklet-export-help">
         <span>A4 · စာကိုယ် 15 pt</span>
-        <span>iPhone: PDF အစမ်းပုံမှာ Share → Save to Files (သို့) ပို့မယ့် App ကို ရွေးပါ။</span>
-        <span>Android / ကွန်ပျူတာ: Save as PDF ကို ရွေးပါ။</span>
+        <span id="booklet-export-status" role="status"></span>
       </p>
     </div>
     <article id="booklet-report" lang="my"></article>
@@ -4243,11 +4260,13 @@ class TraditionalMyanmarCalendar {
       document.querySelector('.app-shell').inert = true;
       modal.hidden = false;
       modal.scrollTop = 0;
-      document.getElementById('booklet-save').focus({preventScroll:true});
+      modal.querySelector('.booklet-toolbar button').focus({preventScroll:true});
+      prepareBookletPdf();
     }
 
     function closeChartBooklet() {
       document.getElementById('booklet-preview').hidden = true;
+      cancelBookletPdf();
       document.getElementById('booklet-report').replaceChildren();
       document.querySelector('.app-shell').inert = false;
       document.body.classList.remove('booklet-open');
@@ -4257,8 +4276,60 @@ class TraditionalMyanmarCalendar {
       bookletPreviousTitle = null;
     }
 
-    function printChartBooklet() {
-      if (!document.getElementById('booklet-preview').hidden) window.print();
+    let bookletPdfJob = null;
+    let bookletPdfUrl = null;
+
+    function cancelBookletPdf() {
+      bookletPdfJob?.abort();
+      bookletPdfJob = null;
+      if (bookletPdfUrl) {
+        const oldUrl = bookletPdfUrl;
+        // Give the browser time to start a download even if the preview is closed immediately.
+        setTimeout(() => URL.revokeObjectURL(oldUrl), 60000);
+        bookletPdfUrl = null;
+      }
+    }
+
+    async function prepareBookletPdf() {
+      cancelBookletPdf();
+      const job = bookletPdfJob = new AbortController();
+      const button = document.getElementById('booklet-save');
+      const share = document.getElementById('booklet-share');
+      const retry = document.getElementById('booklet-retry');
+      const status = document.getElementById('booklet-export-status');
+      button.hidden = share.hidden = retry.hidden = true;
+      button.removeAttribute('href');
+      share.onclick = null;
+      retry.onclick = prepareBookletPdf;
+      status.textContent = 'PDF ဖိုင် ပြင်ဆင်နေပါတယ်…';
+      const name = document.title;
+      try {
+        const blob = await window.bookletPdf.build(document.getElementById('booklet-report'), {
+          signal:job.signal,
+          progress:(page,total) => { status.textContent = `PDF စာမျက်နှာ ${toMM(page)} / ${toMM(total)} ပြင်ဆင်နေပါတယ်…`; }
+        });
+        if (job.signal.aborted) return;
+        const file = new File([blob], name + '.pdf', {type:'application/pdf'});
+        bookletPdfUrl = URL.createObjectURL(file);
+        button.href = bookletPdfUrl;
+        button.download = file.name;
+        button.hidden = false;
+        let shareable = false;
+        try { shareable = typeof navigator.share === 'function' && navigator.canShare?.({files:[file]}); } catch (_) {}
+        share.hidden = !shareable;
+        share.onclick = async () => {
+          try { await navigator.share({files:[file]}); }
+          catch (err) {
+            if (err.name !== 'AbortError') status.textContent = 'တိုက်ရိုက် မျှဝေလို့မရသေးပါ။ PDF သိမ်းပြီးမှ ဖိုင်ကို မျှဝေနိုင်ပါတယ်။';
+          }
+        };
+        status.textContent = 'PDF ဖိုင် အဆင်သင့်ပါပြီ။';
+      } catch (err) {
+        if (job.signal.aborted) return;
+        console.warn('PDF generation failed:', err);
+        retry.hidden = false;
+        status.textContent = 'PDF ထုတ်လို့ မရသေးပါ။ ပြန်ထုတ်ရန် နှိပ်ပြီး ထပ်စမ်းကြည့်ပါ။';
+      }
     }
 
     document.addEventListener('keydown', event => {

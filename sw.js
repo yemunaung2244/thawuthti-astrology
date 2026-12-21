@@ -1,14 +1,15 @@
 // Keep the installed calculator usable offline without caching records or archive pages.
-const CACHE = 'thawuthti-shell-v2';
+const CACHE = 'thawuthti-shell-v3';
 const HOME = new URL('./', self.registration.scope).href;
 const INDEX = new URL('index.html', HOME).href;
+const PDF_ASSETS = ['./pdf-export.js', './vendor/html2canvas-1.4.1.min.js'].map(path => new URL(path, HOME).href);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const response = await fetch(HOME, {cache: 'reload'});
     if (!isApp(response)) throw new Error('Calculator page not available for offline use');
     const cache = await caches.open(CACHE);
-    await cache.put(HOME, response);
+    await Promise.all([cache.put(HOME, response), cache.addAll(PDF_ASSETS)]);
     await self.skipWaiting();
   })());
 });
@@ -31,6 +32,18 @@ function isApp(response) {
 
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
+  if (event.request.method === 'GET' && PDF_ASSETS.includes(url.href)) {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(event.request);
+        if (!response.ok) throw new Error('PDF asset unavailable');
+        return response;
+      } catch (_) {
+        return await caches.match(url.href, {cacheName:CACHE}) || Response.error();
+      }
+    })());
+    return;
+  }
   if (event.request.mode !== 'navigate' || event.request.method !== 'GET' ||
       ![HOME, INDEX].includes(url.origin + url.pathname)) return;
   event.respondWith((async () => {
