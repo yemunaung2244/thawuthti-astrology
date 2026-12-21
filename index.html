@@ -758,6 +758,11 @@
     .booklet-toolbar .booklet-save { color:#fff; background:#722d22; border-color:#722d22; }
     .booklet-export-help { flex:0 0 100%; margin:0; color:#455660; font-size:11px; line-height:1.6; text-align:center; }
     .booklet-export-help span { display:block; }
+    .booklet-mode { display:flex; gap:5px; }
+    .booklet-mode button[aria-pressed="true"] { background:#f7eee3; color:#58211a; }
+    .booklet-report-summary { color:#59483b; }
+    .booklet-export-page .booklet-short-reading .card + .card { margin-top:10px; }
+    .booklet-export-page :is(.reason-prose,.pred-para) { overflow-wrap:anywhere; }
     .booklet-toolbar :is(a,button) { display:inline-flex; align-items:center; justify-content:center; }
     .booklet-toolbar a { text-decoration:none; }
     .booklet-toolbar [hidden] { display:none!important; }
@@ -816,7 +821,7 @@
     }
   </style>
   <script src="./vendor/html2canvas-1.4.1.min.js?v=2" defer></script>
-  <script src="./pdf-export.js?v=2" defer></script>
+  <script src="./pdf-export.js?v=3" defer></script>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./app-icon-192.png" />
 </head>
@@ -972,6 +977,7 @@
             <div id="sheet-body"></div>
           </section>
           <button type="button" class="sheet-pdf-button" onclick="openChartBooklet()">ဇာတာနှင့် အဟော PDF ထုတ်ရန်</button>
+            <button type="button" class="sheet-pdf-button" onclick="openChartBooklet('short')">အတိုချုပ် PDF</button>
           
           <div hidden class="hidden">
           <div id="chart-overview" class="card"></div>
@@ -1096,7 +1102,7 @@
               <h2 class="pred-title">အဟောများ</h2>
               <div id="pred-subtitle" class="sec-sub"></div>
             </div>
-            <div class="booklet-pred-action"><button type="button" onclick="switchMainTab('calc')" class="btn-soft btn-soft-accent">တွက်ကိန်းကြည့်ရန်</button><button type="button" class="sheet-pdf-button" onclick="openChartBooklet()">PDF ထုတ်ရန်</button></div>
+            <div class="booklet-pred-action"><button type="button" onclick="switchMainTab('calc')" class="btn-soft btn-soft-accent">တွက်ကိန်းကြည့်ရန်</button><button type="button" class="sheet-pdf-button" onclick="openChartBooklet()">PDF ထုတ်ရန်</button><button type="button" class="sheet-pdf-button" onclick="openChartBooklet('short')">အတိုချုပ် PDF</button></div>
           </div>
 
           <label class="pred-focus-select" for="pred-topic">
@@ -1167,6 +1173,7 @@
   <section id="booklet-preview" aria-label="ဇာတာနှင့် အဟော PDF အစမ်းကြည့်ရန်" hidden>
     <div class="booklet-toolbar">
       <button type="button" onclick="closeChartBooklet()">နောက်သို့</button>
+      <div class="booklet-mode" role="group" aria-label="PDF အမျိုးအစား"><button type="button" id="booklet-mode-short" onclick="openChartBooklet('short')">အတိုချုပ်</button><button type="button" id="booklet-mode-full" onclick="openChartBooklet('full')">အပြည့်အစုံ</button></div>
       <a id="booklet-save" class="booklet-save" hidden>PDF သိမ်းရန်</a>
       <button type="button" id="booklet-share" hidden>PDF မျှဝေရန်</button>
       <button type="button" id="booklet-retry" hidden>ပြန်ထုတ်ရန်</button>
@@ -4199,17 +4206,25 @@ class TraditionalMyanmarCalendar {
       return copy;
     }
 
-    function openChartBooklet() {
+    function openChartBooklet(mode = 'full') {
       const res = currentState.result;
       if (!res) return;
       const modal = document.getElementById('booklet-preview');
       const report = document.getElementById('booklet-report');
-      if (!modal.hidden) return;
+      const short = mode === 'short';
+      const opening = modal.hidden;
+      if (!opening && report.dataset.pdfMode === mode) return;
+      cancelBookletPdf();
       refreshCurrentAngawizza();
-      bookletReturnFocus = document.activeElement;
-      bookletPreviousTitle = document.title;
+      if (opening) {
+        bookletReturnFocus = document.activeElement;
+        bookletPreviousTitle = document.title;
+      }
+      report.dataset.pdfMode = short ? 'short' : 'full';
+      document.getElementById('booklet-mode-short').setAttribute('aria-pressed',String(short));
+      document.getElementById('booklet-mode-full').setAttribute('aria-pressed',String(!short));
       const fileLabel = String(res.input.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim().slice(0,90);
-      document.title = 'ဇာတာနှင့် အဟော' + (fileLabel ? ' - ' + fileLabel : '');
+      document.title = 'ဇာတာနှင့် အဟော' + (short ? ' အတိုချုပ်' : '') + (fileLabel ? ' - ' + fileLabel : '');
       report.innerHTML = `
         <header class="booklet-cover">
           <p class="booklet-cover-brand">မြန်မာ့ရိုးရာ ခေတ်သစ်ဆန်း</p>
@@ -4221,6 +4236,7 @@ class TraditionalMyanmarCalendar {
             <circle cx="60" cy="62" r="3" fill="#9d7540" />
           </svg>
           <h1>ဇာတာနှင့် အဟောစာတမ်း</h1>
+          ${short ? '<p class="booklet-report-summary">အတိုချုပ်</p>' : ''}
           <div class="booklet-rule" aria-hidden="true"></div>
           <p class="booklet-cover-person"></p>
           <p class="booklet-cover-meta"></p>
@@ -4248,6 +4264,31 @@ class TraditionalMyanmarCalendar {
       appendix.forEach(node => node.remove());
       sheet.classList.add('calc-sheet');
       chart.append(sheet);
+      if (short) {
+        const section = addChapter('အဓိကအဟော','booklet-short-reading');
+        for (const [id,label] of [
+          ['panel-mahabote','မဟာဘုတ်အဟော'],
+          ['panel-ajjhatta','အဇ္ဈတ္တအဟော'],
+          ['panel-pawatti','ပဝတ္တိအဟော']
+        ]) {
+          const cards = Array.from(document.querySelectorAll('#'+id+' .card'))
+            .filter(card => card.querySelector('.pred-para'));
+          const group = document.createElement('section');
+          group.className = 'booklet-short-group';
+          const heading = document.createElement('h3');
+          heading.textContent = label;
+          group.append(heading);
+          for (const card of cards.slice(0,id === 'panel-mahabote' ? 1 : 2)) {
+            const entry = document.createElement('article');
+            entry.className = 'card';
+            const title = document.createElement('h4');
+            title.textContent = card.querySelector('.pred-card-title')?.textContent || label;
+            entry.append(title,copyBookletSection(card.querySelector('.pred-para')));
+            group.append(entry);
+          }
+          if (group.childElementCount > 1) section.append(group);
+        }
+      } else {
       for (const [id, title, className] of [
         ['panel-mahabote','မဟာဘုတ်အဟော','booklet-reading-start'],
         ['panel-ajjhatta','အဇ္ဈတ္တအဟော',''],
@@ -4256,11 +4297,12 @@ class TraditionalMyanmarCalendar {
         addChapter(title,className).append(copyBookletSection(document.getElementById(id)));
       }
       if (appendix.length) addChapter('တွက်ကိန်း အသေးစိတ်').append(...appendix);
+      }
       document.body.classList.add('booklet-open');
       document.querySelector('.app-shell').inert = true;
       modal.hidden = false;
       modal.scrollTop = 0;
-      modal.querySelector('.booklet-toolbar button').focus({preventScroll:true});
+      if (opening) modal.querySelector('.booklet-toolbar button').focus({preventScroll:true});
       prepareBookletPdf();
     }
 

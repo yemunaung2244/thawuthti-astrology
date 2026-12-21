@@ -1,8 +1,8 @@
 // Keep the installed calculator usable offline without caching records or archive pages.
-const CACHE = 'thawuthti-shell-v4';
+const CACHE = 'thawuthti-shell-v5';
 const HOME = new URL('./', self.registration.scope).href;
 const INDEX = new URL('index.html', HOME).href;
-const PDF_ASSETS = ['./pdf-export.js?v=2', './vendor/html2canvas-1.4.1.min.js?v=2'].map(path => new URL(path, HOME).href);
+const PDF_ASSETS = ['./pdf-export.js?v=3', './vendor/html2canvas-1.4.1.min.js?v=2'].map(path => new URL(path, HOME).href);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
