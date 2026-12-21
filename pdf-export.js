@@ -5,11 +5,10 @@
   const A4_WIDTH = '595.2756', A4_HEIGHT = '841.8898';
 
   const n = value => Number(value.toFixed(3));
-  const hex = value => value.toString(16).toUpperCase().padStart(2,'0');
   const unicodeHex = text => Array.from({length:text.length},(_,i)=>text.charCodeAt(i).toString(16).toUpperCase().padStart(4,'0')).join('');
   const cidHex = value => value.toString(16).toUpperCase().padStart(4,'0');
   const FONT_FAMILY = 'Modern Sann Text';
-  const VECTOR_BLOCK = '.pred-para,.reason-prose p';
+  const VECTOR_BLOCK = '.pred-para,.reason-prose p,.pred-card-title,.pred-card-head .pill > span,.booklet-export-number';
   let openTypeReady;
 
   function fontMetrics(bytes) {
@@ -33,7 +32,7 @@
     if (!openTypeReady) openTypeReady=(async()=>{
       const hb=await import('./vendor/text/index.mjs');
       const fonts=await Promise.all(['Regular','Bold'].map(async(weight,i)=>{
-        const response=await fetch('./vendor/text/ModernSannText-'+weight+'.ttf');
+        const response=await fetch('./vendor/text/ModernSannText-'+weight+'.ttf?v=2');
         if(!response.ok) throw new Error('Myanmar PDF font could not be downloaded');
         const buffer=await response.arrayBuffer(), bytes=new Uint8Array(buffer);
         const font=new hb.Font(new hb.Face(new hb.Blob(buffer),0));
@@ -66,28 +65,6 @@
     return x>0 ? {...line,glyphs,advance:x} : null;
   }
 
-  function paintTextLayer(page, lines, openType) {
-    const groups=new Map();
-    for(const line of lines) {
-      if(!line.vectorBlock) continue;
-      if(!groups.has(line.vectorBlock)) groups.set(line.vectorBlock,[]);
-      groups.get(line.vectorBlock).push(line);
-    }
-    const vector=[];
-    for(const [block,runs] of groups) {
-      const shaped=runs.map(run=>shapeTextLine(run,openType));
-      // An unsupported symbol keeps its entire paragraph intact in the visual layer.
-      if(shaped.every(Boolean)) {
-        block.dataset.bookletVector='true';
-        vector.push(...shaped);
-      }
-    }
-    return {vector,lines:lines.filter(run=>run.vectorBlock?.dataset.bookletVector!=='true')};
-  }
-
-
-  // Preserve the system's Burmese shaping in the visual layer and map every glyph in the
-  // aligned, nonprinting text layer to the original Unicode for search and copy.
   function encodePdf(images,openType) {
     const encoder = new TextEncoder(), parts = [], offsets = [0];
     let length = 0;
@@ -106,32 +83,7 @@
     write(Uint8Array.of(37,226,227,207,211,10));
     obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
     obj(2,'<< /Type /Pages /Count '+images.length+' /Kids ['+images.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] >>');
-    const charset = [...new Set(images.flatMap(page => page.lines.flatMap(line => [...line.text])))];
-    const map = new Map(), fonts = [];
-    const glyphId = 3 + images.length * 3;
-    streamObj(glyphId,'1000 0 d0\n');
-    for (let i=0; i<charset.length; i+=250) {
-      const chars = charset.slice(i,i+250), fontId = glyphId+1+fonts.length*2, index=fonts.length;
-      fonts.push('/F'+index+' '+fontId+' 0 R');
-      const names = chars.map((ch,j) => {
-        map.set(ch,[index,j+1]);
-        return '/g'+(j+1);
-      });
-      const unicode = str => {
-        let chars = '';
-        for (let j=0;j<str.length;j++) chars += str.charCodeAt(j).toString(16).toUpperCase().padStart(4,'0');
-        return chars;
-      };
-      let bf = '';
-      for (let j=0;j<chars.length;j+=100) {
-        const batch=chars.slice(j,j+100);
-        bf += batch.length+' beginbfchar\n'+batch.map((ch,k)=>'<'+hex(j+k+1)+'> <'+unicode(ch)+'>').join('\n')+'\nendbfchar\n';
-      }
-      const cmap = '/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /MyanmarText'+index+' def\n/CMapType 2 def\n1 begincodespacerange\n<01> <FA>\nendcodespacerange\n'+bf+'endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n';
-      obj(fontId,'<< /Type /Font /Subtype /Type3 /FontBBox [0 -250 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << '+names.map(g=>g+' '+glyphId+' 0 R').join(' ')+' >> /Encoding << /Type /Encoding /Differences [1 '+names.join(' ')+'] >> /FirstChar 1 /LastChar '+chars.length+' /Widths ['+chars.map(()=>1000).join(' ')+'] /Resources << >> /ToUnicode '+(fontId+1)+' 0 R >>');
-      streamObj(fontId+1,cmap);
-    }
-
+    const fonts = [];
     // True embedded TrueType text for the reading. A CID is mapped to a shaped glyph and its
     // original Unicode cluster; combining-mark positions come from HarfBuzz, not glyph order.
     const vectorMaps=openType.fonts.map(()=>new Map());
@@ -140,7 +92,7 @@
       if(!m.has(key)) m.set(key,{cid:m.size+1,...g});
       g.cid=m.get(key).cid;
     }
-    let nextId=glyphId+1+fonts.length*2;
+    let nextId=3+images.length*3;
     vectorMaps.forEach((map,index)=>{
       if(!map.size) return;
       const font=openType.fonts[index], met=font.metrics;
@@ -176,26 +128,10 @@
         ).join('')+'ET\nEMC\n';
     };
 
-    const searchable = ({text,x,y,w,size}) => {
-      const chars = [...text], sizePt=n(size*px), step=w*px/chars.length;
-      if (!step || !sizePt) return '';
-      const tz=n(step/sizePt*100);
-      let out = '', group = '', idx = -1, start = 0;
-      const flush = () => {
-        if (group) out += 'BT 3 Tr /F'+idx+' '+sizePt+' Tf '+tz+' Tz 1 0 0 1 '+n(x*px +start*step)+' '+n(Number(A4_HEIGHT)-y*py)+' Tm <'+group+'> Tj ET\n';
-      };
-      chars.forEach((ch,i)=>{
-        const [font,num] = map.get(ch);
-        if (font !== idx) { flush(); group=''; idx=font; start=i; }
-        group += hex(num);
-      });
-      flush();
-      return out;
-    };
-    images.forEach(({bytes,width,height,encoding,lines,vector},i) => {
+    images.forEach(({bytes,width,height,encoding,vector},i) => {
       const id = 3+3*i;
       obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+A4_WIDTH+' '+A4_HEIGHT+'] /Resources << /XObject << /Im0 '+(id+2)+' 0 R >> /Font << '+fonts.join(' ')+' >> >> /Contents '+(id+1)+' 0 R >>');
-      const content = 'q\n'+A4_WIDTH+' 0 0 '+A4_HEIGHT+' 0 0 cm\n/Im0 Do\nQ\n'+lines.map(line=>[line.order,searchable(line)]).concat(vector.map(line=>[line.order,visibleText(line)])).sort((a,b)=>a[0]-b[0]).map(v=>v[1]).join('');
+      const content = 'q\n'+A4_WIDTH+' 0 0 '+A4_HEIGHT+' 0 0 cm\n/Im0 Do\nQ\n'+vector.map(run=>'q\n'+visibleText(run)+'Q\n').join('');
       streamObj(id+1,content);
       const filter=encoding==='flate'
         ? '/Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 3 /Columns '+width+' /BitsPerComponent 8 >>'
@@ -209,62 +145,84 @@
     return new Blob(parts,{type:'application/pdf'});
   }
 
-  function collectTextLines(page) {
-    const bounds = page.getBoundingClientRect();
-    const walker = document.createTreeWalker(page,NodeFilter.SHOW_TEXT);
-    const range = document.createRange(), lines=[];
+  // Use a single painter for each paragraph. Only suppress raster text after
+  // every non-space grapheme has been assigned to an on-page shaped run.
+  function paintTextLayer(page,openType) {
+    const bounds=page.getBoundingClientRect(), range=document.createRange();
     const context=document.createElement('canvas').getContext('2d');
-    const segments = typeof Intl.Segmenter === 'function'
+    const segmenter=typeof Intl.Segmenter==='function'
       ? new Intl.Segmenter('my',{granularity:'grapheme'}) : null;
-    const visibleBox = box => box.width>0 && box.height>0 &&
-      box.left >= bounds.left-1 && box.top >= bounds.top-1 &&
-      box.right <= bounds.right+1 && box.bottom <= bounds.bottom+1;
-    for (let node=walker.nextNode();node;node=walker.nextNode()) {
-      const el=node.parentElement, value=node.data;
-      if (!value.trim() || el.closest('svg,script,style,[hidden]')) continue;
-      const css=getComputedStyle(el), size=parseFloat(css.fontSize);
-      const vectorBlock=el.closest(VECTOR_BLOCK);
-      const font=Number(css.fontWeight)>=600?1:0;
-      if (css.visibility!=='visible' || !size) continue;
-      range.selectNodeContents(node);
-      const rects=[...range.getClientRects()].filter(visibleBox);
-      if (!rects.length) continue;
-      const append=(text,box)=>{
-        text=text.replace(/\s+/g,' ').trim();
-        if (!text||!visibleBox(box)) return;
-        const line={text,x:box.left-bounds.left,y:box.bottom-bounds.top-size*.18,w:box.width,size,vectorBlock,font};
-        if(vectorBlock) {
-          context.font=(font?'bold ':'normal ')+size+'px "'+FONT_FAMILY+'"';
-          const m=context.measureText(text);
-          if(Number.isFinite(m.fontBoundingBoxAscent)&&Number.isFinite(m.fontBoundingBoxDescent)) {
-            line.y=box.top-bounds.top+(box.height-m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/2+m.fontBoundingBoxAscent;
+    const vector=[];
+    for(const block of page.querySelectorAll(VECTOR_BLOCK)) {
+      const runs=[];
+      let safe=true;
+      const walker=document.createTreeWalker(block,NodeFilter.SHOW_TEXT);
+      for(let node=walker.nextNode();node && safe;node=walker.nextNode()) {
+        const value=node.data, el=node.parentElement;
+        if(!value.trim() || el.closest('[hidden]')) continue;
+        const css=getComputedStyle(el), size=parseFloat(css.fontSize);
+        if(css.visibility!=='visible') continue;
+        const font=Number(css.fontWeight)>=600?1:0;
+        const rgb=(css.color.match(/[\d.]+/g)||[]).slice(0,3).map(Number);
+        if(!size || rgb.length!==3) {safe=false;break;}
+        context.font=(font?'bold ':'normal ')+size+'px "'+FONT_FAMILY+'"';
+        const m=context.measureText('မြန်မာ');
+        const boxAt=(start,end,includeZero=false)=>{
+          range.setStart(node,start); range.setEnd(node,end);
+          return [...range.getClientRects()].filter(b=>(includeZero || b.width>0) && b.height>0);
+        };
+        const addRun=(start,end)=>{
+          const raw=value.slice(start,end), word=raw.trim();
+          if(!word) return true;
+          start+=raw.length-raw.trimStart().length;
+          const boxes=boxAt(start,start+word.length);
+          if(!boxes.length || boxes.some(b=>Math.abs(b.top-boxes[0].top)>1.5 ||
+              b.left<bounds.left-1 || b.right>bounds.right+1 ||
+              b.top<bounds.top-1 || b.bottom>bounds.bottom+1)) return false;
+          const left=Math.min(...boxes.map(b=>b.left)), right=Math.max(...boxes.map(b=>b.right));
+          const box=boxes[0];
+          const y=Number.isFinite(m.fontBoundingBoxAscent) && Number.isFinite(m.fontBoundingBoxDescent)
+            ? box.top+(box.height-m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/2+m.fontBoundingBoxAscent
+            : box.bottom-size*.18;
+          const shaped=shapeTextLine({text:word.replace(/\s+/g,' '),x:left-bounds.left,y:y-bounds.top,w:right-left,size,font,rgb},openType);
+          if(!shaped) return false;
+          runs.push(shaped);
+          return true;
+        };
+        const boxes=boxAt(0,value.length);
+        if(boxes.length && boxes.every(b=>Math.abs(b.top-boxes[0].top)<=1.5)) {
+          safe=addRun(0,value.length);
+          continue;
+        }
+        // Do not split a Myanmar cluster on engines that cannot segment graphemes.
+        if(!segmenter) {safe=false;break;}
+        let first=-1, end=0, top=NaN;
+        for(const {index,segment} of segmenter.segment(value)){
+          // WebKit can assign zero width to a consonant participating in a
+          // larger Myanmar cluster. Its line position is still valid.
+          const part=boxAt(index,index+segment.length,true);
+          if(!part.length){
+            if(segment.trim() && !/^[\u200B-\u200D\uFEFF]+$/.test(segment)){safe=false;break;}
+            continue;
           }
-          line.rgb=(css.color.match(/[\d.]+/g)||[]).slice(0,3).map(Number);
-          if(line.rgb.length!==3) line.rgb=[41,36,32];
+          if(part.some(b=>Math.abs(b.top-part[0].top)>1.5)){safe=false;break;}
+          if(first<0||Math.abs(part[0].top-top)>1.5){
+            if(first>=0 && !addRun(first,end)){safe=false;break;}
+            first=index;
+            top=part[0].top;
+          }
+          end=index+segment.length;
         }
-        line.order=lines.length;
-        lines.push(line);
-      };
-      if (rects.length===1) { append(value,rects[0]); continue; }
-      const pieces=segments ? segments.segment(value) : Array.from(value,(_,i)=>({index:i,segment:value[i]}));
-      let first=-1, end=0, top=NaN;
-      const commit=()=>{
-        if(first<0) return;
-        range.setStart(node,first); range.setEnd(node,end);
-        append(value.slice(first,end),range.getBoundingClientRect());
-      };
-      for(const {index,segment} of pieces) {
-        range.setStart(node,index); range.setEnd(node,index+segment.length);
-        const box=range.getBoundingClientRect();
-        if (!box.width||!box.height) continue;
-        if(first<0||Math.abs(box.top-top)>1.5) {
-          commit(); first=index; top=box.top;
-        }
-        end=index+segment.length;
+        if(safe && first>=0) safe=addRun(first,end);
+        if(first<0) safe=false;
       }
-      commit();
+      const plain=text=>text.replace(/[\s\u200B-\u200D\uFEFF]/g,'');
+      if(safe && runs.length && plain(runs.map(run=>run.text).join(''))===plain(block.textContent)) {
+        block.dataset.bookletVector='true';
+        vector.push(...runs);
+      }
     }
-    return lines;
+    return vector;
   }
 
   async function compactImage(canvas) {
@@ -398,18 +356,23 @@
         if (signal?.aborted) throw new DOMException('Cancelled','AbortError');
         progress(i+1,pages.length);
         stage.replaceChildren(page);
-        const {lines,vector}=paintTextLayer(page,collectTextLines(page),openType);
+        page.querySelectorAll('.pred-card-head .pill').forEach(pill=>{
+          const label=document.createElement('span');
+          label.append(...pill.childNodes);
+          pill.append(label);
+        });
+        const vector=paintTextLayer(page,openType);
         const canvas = await window.html2canvas(page,{
           logging:false, scale:1.35, width:WIDTH, height:HEIGHT,
           windowWidth:window.innerWidth, windowHeight:window.innerHeight, scrollX:0, scrollY:0,
           backgroundColor:'#fff', useCORS:false, removeContainer:true,
           onclone: clone => {
             clone.querySelectorAll('[data-booklet-vector="true"], [data-booklet-vector="true"] *')
-              .forEach(el=>el.style.setProperty('color','transparent','important'));
+              .forEach(el=>el.style.setProperty('visibility','hidden','important'));
           }
         });
         try {
-          images.push({...await compactImage(canvas),width:canvas.width,height:canvas.height,lines,vector});
+          images.push({...await compactImage(canvas),width:canvas.width,height:canvas.height,vector});
         } finally {
           canvas.width = canvas.height = 0;
         }

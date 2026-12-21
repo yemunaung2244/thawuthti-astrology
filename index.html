@@ -767,9 +767,9 @@
     .booklet-toolbar a { text-decoration:none; }
     .booklet-toolbar [hidden] { display:none!important; }
     .booklet-toolbar button:disabled { opacity:.5; cursor:default; }
-    @font-face { font-family:'Modern Sann Text'; src:url('./vendor/text/ModernSannText-Regular.ttf') format('truetype'); font-weight:400; }
-    @font-face { font-family:'Modern Sann Text'; src:url('./vendor/text/ModernSannText-Bold.ttf') format('truetype'); font-weight:700; }
-    .booklet-export-page :is(.pred-para,.reason-prose p) { font-family:'Modern Sann Text',sans-serif; }
+    @font-face { font-family:'Modern Sann Text'; src:url('./vendor/text/ModernSannText-Regular.ttf?v=2') format('truetype'); font-weight:400; }
+    @font-face { font-family:'Modern Sann Text'; src:url('./vendor/text/ModernSannText-Bold.ttf?v=2') format('truetype'); font-weight:700; }
+    .booklet-export-page :is(.pred-para,.reason-prose p,.pred-card-title,.pred-card-head .pill,.booklet-export-number) { font-family:'Modern Sann Text',sans-serif; }
     .booklet-export-stage { position:fixed; top:0; left:0; width:794px; z-index:-1; pointer-events:none; background:#fff; }
     .booklet-export-page { position:relative; box-sizing:border-box; width:794px; height:1123px; padding:49px; background:#fff; color:#292420; font-size:15pt; line-height:1.65; overflow:hidden; }
     .booklet-export-page > .booklet-export-content { width:100%; height:100%; display:flow-root; }
@@ -778,6 +778,9 @@
     .booklet-export-page .calc-sheet { padding:0; border:0; }
     .booklet-export-page .sheet-upper { padding-top:0; }
     .booklet-export-page .card { box-shadow:none; }
+    .booklet-export-page .pill { box-shadow:none; border:1px solid currentColor; }
+    .booklet-export-page .pred-card-head .pill { flex-shrink:1!important; max-width:45%; overflow-wrap:anywhere; }
+    .booklet-export-page .pred-card-title { min-width:0; overflow-wrap:anywhere; }
     .booklet-export-page :is(.pred-para,.reason-prose p,.booklet-note,.booklet-detail-heading) { font-size:15pt; line-height:1.65; }
     .booklet-export-page .booklet-export-number { position:absolute; right:49px; bottom:14px; margin:0; font-size:10pt; color:#7a6b5c; }
     .sheet-pdf-button { width:100%; }
@@ -824,7 +827,7 @@
     }
   </style>
   <script src="./vendor/html2canvas-1.4.1.min.js?v=2" defer></script>
-  <script src="./pdf-export.js?v=4" defer></script>
+  <script src="./pdf-export.js?v=5" defer></script>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./app-icon-192.png" />
 </head>
@@ -4200,6 +4203,7 @@ class TraditionalMyanmarCalendar {
         if (label) {
           const heading = document.createElement('p');
           heading.className = 'booklet-detail-heading';
+          label.querySelectorAll('.chevron').forEach(node=>node.remove());
           heading.textContent = label.textContent.trim();
           label.replaceWith(heading);
         }
