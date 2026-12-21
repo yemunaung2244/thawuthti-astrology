@@ -663,9 +663,9 @@
     .sheet-dasa,.sheet-atta-toggle { margin-top:16px; padding:8px 9px; border:1px solid #d7dfe2; border-radius:8px; }
     .sheet-dasa summary,.sheet-atta-toggle summary { color:#192329; font-size:13px; font-weight:700; line-height:1.65; cursor:pointer; }
     .sheet-atta-toggle table { margin-top:6px; }
-    .sheet-atta-toggle thead th:first-child { width:15%; }
-    .sheet-atta-toggle thead th:nth-child(2) { width:23%; }
-    .sheet-atta-toggle thead th:nth-child(3) { width:32%; }
+    .sheet-atta-toggle thead th:first-child { width:29%; }
+    .sheet-atta-toggle thead th:nth-child(2) { width:17%; }
+    .sheet-atta-toggle thead th:nth-child(3) { width:26%; }
     .sheet-atta-toggle .sheet-strength-note { margin:5px 0 0; color:#455660; font-size:11px; }
     .sheet-dasa p { margin:6px 0; color:#455660; font-size:11px; line-height:1.65; }
     .sheet-dasa table { margin-top:6px; }
@@ -3262,28 +3262,28 @@
         const tone = mat > 0 ? 'pos' : mat < 0 ? 'neg' : 'zero';
         return [signedStrengthPercent(mat), `sheet-strength sheet-strength--${tone}`];
       };
-      const karakaName = row => karakaForPara(res,row)?.name || '·';
+      const attaKarakaName = planet => KARAKA_LIST[getKarakaIdxForPlanet(res.birthDay,planet)]?.name || '·';
       const pair = rows => rows.map(r => [
         cell(r.attaP,r.isNameFirst ? 'sheet-blue' : r.isNameLast ? 'sheet-rose' : r.attaP === birthDay7 ? 'sheet-green' : ''),
         z(r.paraP)
       ]);
       const lifeKind = value => value ? 'သက်ရှိ' : 'သက်မဲ့';
       const wipparitCell = r => {
+        // Use the Atta row's classification, including any existing Wipparit reversal.
         const before = lifeKind(r.pair.isLiving), after = lifeKind(r.isLiving);
-        const kindChanged = r.wipparitFlippedLiving && before !== after;
-        const elementChanged = r.rawElement !== r.effectiveElement;
-        if (!kindChanged && !elementChanged) return [after,'sheet-life-kind'];
-        const kind = kindChanged ? `<span><span class="sheet-old-value">${before} →</span><strong>${after}</strong></span>` : `<span>${after}</span>`;
-        const element = elementChanged ? `<span class="sheet-old-value">${elementToMM(r.rawElement)} → ${elementToMM(r.effectiveElement)}</span>` : '';
-        return [kind+element,'sheet-life-kind sheet-wipparit-change'];
+        if (!r.wipparitFlippedLiving || before === after) return [after,'sheet-life-kind'];
+        return [`<span class="sheet-old-value">${before} →</span> <strong>${after}</strong>`,
+          'sheet-life-kind sheet-wipparit-change'];
       };
-      const detailRows = rows => rows.map(r => [
-        [n(r.attaP), 'sheet-detail-planet'],
-        strengthPercent(r.totalStrength),
-        // Strength and classification stay on this row; Karaka comes from Para.
-        [karakaName(r), 'sheet-karaka-name'],
-        wipparitCell(r)
-      ]);
+      const detailRows = rows => {
+        const byAttaPlanet = new Map(rows.map(r => [r.attaP,r]));
+        return VUDDHI_ORDER.map(p => byAttaPlanet.get(p)).filter(Boolean).map(r => [
+          [PLANETS[r.attaP].name, 'sheet-detail-planet'],
+          strengthPercent(r.attaHouse.weight),
+          [attaKarakaName(r.attaP), 'sheet-karaka-name'],
+          wipparitCell(r)
+        ]);
+      };
       const findNameCord = set => {
         const first = set.rows.findIndex(row => row.isNameFirst);
         const last = set.rows.findIndex(row => row.isNameLast);
@@ -3378,7 +3378,7 @@
           <summary id="sheet-atta-title">အတ္တတိုင် အသေးစိတ်</summary>
           <p class="sheet-strength-note" id="sheet-strength-note">၁ မတ် = ၁၂.၅%</p>
           <table class="sheet-atta-details" aria-labelledby="sheet-atta-title" aria-describedby="sheet-strength-note">
-            <thead><tr><th scope="col">အတ္တ</th><th scope="col">အား</th><th scope="col">ကာရက (ပရ)</th><th scope="col">အမျိုး</th></tr></thead>
+            <thead><tr><th scope="col">ဂြိုဟ် (အတ္တ)</th><th scope="col">အတ္တအား</th><th scope="col">ကာရက</th><th scope="col">အမျိုး</th></tr></thead>
             ${detailGroup('ဂြိုဟ်စား', mula)}
             ${detailGroup('သက်ရောက်', pawatti)}
           </table>
