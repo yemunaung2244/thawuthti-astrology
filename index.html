@@ -2122,11 +2122,51 @@
       }
     };
 
-    function focusRowEvidence(row, label) {
+
+    // Keep Karaka as an interpretive lens, not another score. Use the same
+    // Atta planet and birth-day basis as the calculation sheet.
+    const KARAKA_READING_ANGLE = [
+      { theme:'ကိုယ်တိုင် တာဝန်ယူရတဲ့ဘက်', action:'ကိုယ်တိုင် ကိုင်တွယ်ရမယ့်အပိုင်းကို ရှင်းထားပါ။', work:'တာဝန်တွေ တစ်ပြိုင်နက်ပုံမလာအောင် အရေးကြီးတဲ့အလုပ်ကို အရင်ရွေးပြီး ကျန်တာကို ခွဲဝေထားပါ။' },
+      { theme:'ပိုင်ဆိုင်မှု၊ တာဝန်နဲ့ စီမံခွင့်ဘက်', action:'ဘယ်သူက တာဝန်ယူပြီး ဘယ်သူက ဆုံးဖြတ်ခွင့်ရှိသလဲ ရှင်းထားပါ။', money:'ငွေပမာဏတင်မကဘဲ ပိုင်ဆိုင်မှုနဲ့ စီမံခွင့် ဘယ်သူ့မှာရှိသလဲပါ သီးခြားကြည့်ပါ။' },
+      { theme:'အကူအညီ၊ အထောက်အပံ့ ရနိုင်တဲ့ဘက်', action:'အကူအညီ လိုတဲ့အပိုင်းကို တိတိကျကျ သတ်မှတ်ထားပါ။', study:'တစ်ယောက်တည်း ဖြေရှင်းဖို့ ကြိုးစားနေတာထက် မရှင်းတဲ့အချက်ကို ဆရာ ဒါမှမဟုတ် တတ်ကျွမ်းသူဆီ တိတိကျကျ မေးကြည့်ပါ။' },
+      { theme:'လုပ်ငန်းအဆင့်မှာ ကြုံရတဲ့ အဟန့်အတားဘက်', action:'ဘယ်အဆင့်မှာ နှောင့်နှေးနေလဲ စစ်ပြီး တစ်ဆင့်ချင်း ဖြေရှင်းပါ။', work:'အလုပ်တစ်ခုလုံး မပြောင်းခင် တကယ်ပိတ်ဆို့နေတဲ့ အဆင့်တစ်ခုကို အရင်ဖြေရှင်းပါ။' },
+      { theme:'နည်းလမ်းနဲ့ ကိရိယာကို အသုံးချတဲ့ဘက်', action:'နည်းလမ်း ဒါမှမဟုတ် ကိရိယာတစ်ခုကို အသေးစား အရင်စမ်းကြည့်ပါ။', study:'ဖတ်ရုံနဲ့ မရသေးတဲ့အပိုင်းကို နမူနာတစ်ပုဒ် ကိုယ်တိုင်ဖြေပြီးမှ နောက်အဆင့်တက်ပါ။' },
+      { theme:'နေရာပြောင်းတာ၊ လွှဲပြောင်းတာ၊ လက်လွှတ်ရတာဘက်', action:'အပြောင်းအလဲမလုပ်ခင် လွှဲပေးရမယ့်အရာနဲ့ ဆက်ထိန်းထားရမယ့်အရာကို ခွဲထားပါ။', travel:'လမ်းကြောင်း၊ ရက်ချိန်း ဒါမှမဟုတ် တည်းခိုနေရာ ပြောင်းရရင် သုံးလို့ရမယ့် အစားထိုးအစီအစဉ် ထားပါ။' },
+      { theme:'သင့်တော်တဲ့ နေရာနဲ့ အခွင့်အလမ်းဘက်', action:'အခွင့်အလမ်းရှိရင် ကိုယ့်အခြေအနေနဲ့ ကိုက်ညီတဲ့နေရာကို ရွေးပါ။', travel:'အဆင်ပြေမယ့် သွားလာရေးနဲ့ တည်းခိုရာကို အရင်ရွေးထားရင် စီစဉ်ရတာ ပိုလွယ်ပါတယ်။' },
+      { theme:'စကားပြောပုံနဲ့ နားလည်မှုလွဲနိုင်တဲ့ဘက်', action:'ပြောပြီးသားကိစ္စကို နှစ်ဖက်နားလည်ပုံ တူမတူ ပြန်စစ်ပါ။', relationships:'တစ်ဖက်လူရဲ့ ရည်ရွယ်ချက်ကို ကိုယ်တိုင် မခန့်မှန်းဘဲ ဘယ်လိုနားလည်ထားသလဲ အရင်မေးပါ။' }
+    ];
+
+    function karakaForAtta(res, row) {
+      const index = getKarakaIdxForPlanet(res.karakaBaseDay ?? res.birthDay, row.attaP);
+      return index < 0 ? null : { ...KARAKA_LIST[index], ...KARAKA_READING_ANGLE[index] };
+    }
+
+    function karakaReadingForRow(res, row, topic = '') {
+      const k = karakaForAtta(res, row);
+      if (!k) return '';
+      const strength = Math.sign(row.totalStrength);
+      const unstable = ['ဝင်ပြီးပြန်ထွက်','ဝင်/မမြဲ','ထွက်ပြီးပြန်ဝင်','မတင်မကျ','ကောင်း/ဆိုးကျေ'].includes(row.flowShort);
+      const emphasis = strength === 0 || unstable
+        ? `ရလဒ်ကို တစ်ဖက်သတ် မယူဘဲ ${k.theme}ကို သီးခြားကြည့်ပါ။`
+        : k.good && strength < 0
+          ? `အဆင်မပြေတဲ့အခါ ${k.theme}ကနေ ဖြေရှင်းလို့ရမယ့်အချက် ရှာကြည့်ပါ။`
+          : !k.good && strength > 0
+            ? `အဆင်ပြေနေရင်တောင် ${k.theme}ကို သတိထားပါ။`
+            : `ဒီကိစ္စမှာ ${k.theme}ကို အဓိက အလေးထားပါ။`;
+      return emphasis + ' ' + (k[topic] || k.action);
+    }
+
+    function karakaReasonForRow(res, row) {
+      const k = karakaForAtta(res, row);
+      if (!k) return '';
+      return ` ${PLANETS[row.attaP].name} အတ္တဂြိုဟ်ရဲ့ <strong>${k.name}ကာရက</strong> အရ ${k.theme}ကို ထည့်ချိန်ထားပါတယ်။ ကာရကက အားရာခိုင်နှုန်းကို မပြောင်းဘဲ ဒီအကြောင်းအရာရဲ့ ဘယ်အပိုင်းကို ဦးစားပေးဖတ်ရမလဲဆိုတာကို ခွဲပေးတာပါ။`;
+    }
+
+    function focusRowEvidence(res, row, label) {
       const planet = PLANETS[row.attaP].name;
       const other = PLANETS[row.paraP].name;
       const shift = row.wipparitFlippedLiving ? ' ဝိပ္ပရိတ်သင့်လို့ သက်ရှိ/သက်မဲ့ကို အပြန်ယူထားပေမဲ့ အားမပြောင်းပါဘူး။' : '';
-      return `<strong>${label}</strong>မှာ ${planet}ဂြိုဟ်က ${row.attaHouse.name}ဌာနမှာ ရပ်ပြီး အတ္တအား ${signedStrengthPercent(row.attaHouse.weight)} ရပါတယ်။ ကပ်ဂြိုဟ် ${other}က ဇေယျတိုင်ရဲ့ ${row.zeyaHouse.name}ဌာနနဲ့ ဆက်လို့ ${signedStrengthPercent(row.zeyaHouse.weight)} ကို ထည့်ချိန်ထားပါတယ်။ နှစ်ဖက်ပေါင်းတဲ့ ချိန်ထိုးအားက <strong>${signedStrengthPercent(row.totalStrength)}</strong> ပါ။${shift}`;
+      return `<strong>${label}</strong>မှာ ${planet}ဂြိုဟ်က ${row.attaHouse.name}ဌာနမှာ ရပ်ပြီး အတ္တအား ${signedStrengthPercent(row.attaHouse.weight)} ရပါတယ်။ ကပ်ဂြိုဟ် ${other}က ဇေယျတိုင်ရဲ့ ${row.zeyaHouse.name}ဌာနနဲ့ ဆက်လို့ ${signedStrengthPercent(row.zeyaHouse.weight)} ကို ထည့်ချိန်ထားပါတယ်။ နှစ်ဖက်ပေါင်းတဲ့ ချိန်ထိုးအားက <strong>${signedStrengthPercent(row.totalStrength)}</strong> ပါ။${shift}${karakaReasonForRow(res,row)}`;
     }
 
     function renderFocusedReading(res, key) {
@@ -2150,9 +2190,9 @@
       } else {
         reason = 'မူလအားမှာ ကောင်းဆိုးကျေနေလို့ ဒီနှစ်အတွက် လက်ရှိနှစ်ရဲ့ သဘောကို အဓိက ဖတ်ထားပါတယ်။';
       }
-      return makePredictionCard(topic.title,'','',[body,topic.practical],[
-        focusRowEvidence(natal,'မူလအတ္တတိုင်'),
-        focusRowEvidence(annual,'လက်ရှိနှစ် အတ္တတိုင်'),
+      return makePredictionCard(topic.title,'','',[body + ' ' + (karakaReadingForRow(res,annual,key) || topic.practical)],[
+        focusRowEvidence(res,natal,'မူလအတ္တတိုင်'),
+        focusRowEvidence(res,annual,'လက်ရှိနှစ် အတ္တတိုင်'),
         reason
       ]);
     }
@@ -2284,7 +2324,7 @@
       }
     };
 
-    function buildNaturalRowNarrative(row, domainText) {
+    function buildNaturalRowNarrative(row, domainText, res) {
       const topic = DIRECT_READING[domainText];
       if (!topic) return '';
       const kind = row.livingMeta?.kind;
@@ -2301,7 +2341,8 @@
       } else if (row.flowShort === 'မတင်မကျ' || row.flowShort === 'ကောင်း/ဆိုးကျေ') {
         reading = topic.neutral;
       }
-      return `<strong>${domainText}</strong>။ ${reading}`;
+      const nuance = karakaReadingForRow(res,row);
+      return `<strong>${domainText}</strong>။ ${[reading,nuance].filter(Boolean).join(' ')}`;
     }
 
     function describeHouseWeight(house) {
@@ -2439,8 +2480,8 @@
         const r = set.rows.find(row => row.attaP === t.p);
         if (!r) continue;
         bizSum += r.totalStrength;
-        bizParas.push(buildNaturalRowNarrative(r, t.label));
-        bizReasons.push(rowReasonBullet(r, t.label));
+        bizParas.push(buildNaturalRowNarrative(r, t.label, res));
+        bizReasons.push(rowReasonBullet(r, t.label) + karakaReasonForRow(res,r));
       }
       const katContra = set.contradictions.find(c => c.type.includes('ကပ်ဂြိုဟ်ဆန့်ကျင်ဘက်'));
       if (katContra) { bizParas.push(`<strong>${katContra.type}</strong> — ${katContra.effect}`); bizReasons.push(explainContradiction(katContra)); }
@@ -2452,8 +2493,8 @@
           const spP = isMale ? 6 : 3, spLabel = isMale ? 'ဇနီးမယားနှင့် ဆွေမျိုး' : 'ခင်ပွန်းနှင့် အိမ်တွင်းရေး';
           const rSp = set.rows.find(r => r.attaP === spP);
           if (rSp) {
-            relParas.push(buildNaturalRowNarrative(rSp, spLabel));
-            relReasons.push(rowReasonBullet(rSp, spLabel));
+            relParas.push(buildNaturalRowNarrative(rSp, spLabel, res));
+            relReasons.push(rowReasonBullet(rSp, spLabel) + karakaReasonForRow(res,rSp));
             if (rSp.attaHouse.yadayaBad && rSp.isLiving && rSp.zeyaIdx >= 3) {
               const dMap = { 3: 'မယားငယ် သို့မဟုတ် အပြင်လူဝင်ရောက်နှောင့်ယှက်မှု ပေါ်တတ်သည်။', 4: 'ခင်ပွန်း/ဇနီးအတွက် စိတ်ပူပန်ရတတ်သည်။', 5: 'အိမ်ထောင်ရေး ကွဲကွာပြတ်တောက်တတ်သဖြင့် အထူးထိန်းသိမ်းသင့်သည်။', 6: 'ကျန်းမာရေးချို့တဲ့မှုကြောင့် အိမ်ထောင်ရေးထိခိုက်ကွဲကွာတတ်သည်။' };
               const fPair = !isMale ? FEMALE_MARRIAGE_DISTRESS_PAIRS[`${rSp.attaP}-${rSp.paraP}`] : '';
@@ -2462,7 +2503,7 @@
             }
           }
           const rCh = set.rows.find(r => r.attaP === 4);
-          if (rCh) { relParas.push(buildNaturalRowNarrative(rCh, 'သားသမီးကိစ္စ')); relReasons.push(rowReasonBullet(rCh, 'သားသမီး')); }
+          if (rCh) { relParas.push(buildNaturalRowNarrative(rCh, 'သားသမီးကိစ္စ', res)); relReasons.push(rowReasonBullet(rCh, 'သားသမီး') + karakaReasonForRow(res,rCh)); }
           const rSat = set.rows.find(r => r.attaP === 0);
           if (!isMale && rSat && rSat.isLiving && (rSat.houseIdx === 3 || rSat.houseIdx === 6)) {
             relParas.push('<strong>ကိုယ်ဝန်ဆောင်ကိစ္စ</strong> — စနေဂြိုဟ် သက်ရှိအနေအထားရှိနေသဖြင့် အိမ်တွင်း၌ ကိုယ်ဝန်ဆောင်သတင်းကောင်း ကြားရတတ်သည်။');
@@ -2470,8 +2511,8 @@
           }
         } else {
           const rRel = set.rows.find(r => r.attaP === 6), rGuru = set.rows.find(r => r.attaP === 5);
-          if (rRel) { relParas.push(buildNaturalRowNarrative(rRel, 'ဆွေမျိုးအသိုင်းအဝိုင်း')); relReasons.push(rowReasonBullet(rRel, 'ဆွေမျိုး')); }
-          if (rGuru) { relParas.push(buildNaturalRowNarrative(rGuru, 'ဆရာသမားနှင့် အုပ်ထိန်းသူ')); relReasons.push(rowReasonBullet(rGuru, 'ဆရာ/အုပ်ထိန်းသူ')); }
+          if (rRel) { relParas.push(buildNaturalRowNarrative(rRel, 'ဆွေမျိုးအသိုင်းအဝိုင်း', res)); relReasons.push(rowReasonBullet(rRel, 'ဆွေမျိုး') + karakaReasonForRow(res,rRel)); }
+          if (rGuru) { relParas.push(buildNaturalRowNarrative(rGuru, 'ဆရာသမားနှင့် အုပ်ထိန်းသူ', res)); relReasons.push(rowReasonBullet(rGuru, 'ဆရာ/အုပ်ထိန်းသူ') + karakaReasonForRow(res,rGuru)); }
         }
         const rYoya = set.rows.find(r => r.attaP === 0);
         if (rYoya) {
@@ -2489,8 +2530,8 @@
           const mode = elementToTravel(rTravel.effectiveElement);
           const houseTravel = TRAVEL_HOUSE_TYPES[rTravel.houseIdx];
           travelNotes.push(rTravel.isLiving ? `ခရီးထွက်ဖြစ်ရင် ${houseTravel} အမျိုးအစားနဲ့ ပိုဆက်စပ်ပါတယ်။` : PLANET_HOUSE_READINGS[6][rTravel.houseIdx]);
-          travelNotes.push(`သွားလာပုံကိုတော့ ${mode} ဘက်နဲ့ ပိုဆက်စပ်ဖတ်ထားပါတယ်။`);
-          relReasons.push(`${rowReasonBullet(rTravel, 'သောကြာခရီး')} ခရီးအမျိုးအစား သတ်မှတ်ရာမှာ ${houseTravel} ဆိုတဲ့ ဌာနသဘောနဲ့ ${elementToMM(rTravel.effectiveElement)} ကို တွဲကြည့်ထားပါတယ်။ ဒါကြောင့် ${mode} လို့ ဖတ်ထားပါတယ်။`);
+          travelNotes.push(`သွားလာပုံကိုတော့ ${mode} ဘက်နဲ့ ပိုဆက်စပ်ဖတ်ထားပါတယ်။`, karakaReadingForRow(res,rTravel,'travel'));
+          relReasons.push(`${rowReasonBullet(rTravel, 'သောကြာခရီး')} ခရီးအမျိုးအစား သတ်မှတ်ရာမှာ ${houseTravel} ဆိုတဲ့ ဌာနသဘောနဲ့ ${elementToMM(rTravel.effectiveElement)} ကို တွဲကြည့်ထားပါတယ်။ ဒါကြောင့် ${mode} လို့ ဖတ်ထားပါတယ်။${karakaReasonForRow(res,rTravel)}`);
         }
         const rBirthRow = set.rows.find(r => r.attaP === res.birthDay7);
         const rName1 = nameInfo ? set.rows.find(r => r.attaP === nameInfo.firstPlanet7) : null;
@@ -2532,8 +2573,8 @@
               : (rLove.totalStrength >= 2
                 ? `အချစ်ရေးနှင့် ဖူးစာကံ ကောင်းမွန်သောနှစ်ဖြစ်ပြီး ${rLove.isLiving ? rLove.livingDesc + ' နှင့် ဆုံတွေ့ချစ်ခင်ရတတ်သည်။' : 'မိတ်ဆွေကောင်းများ၏ မိတ်ဆက်မှုမှတစ်ဆင့် အဆင်ပြေနိုင်သည်။'}`
                 : (rLove.totalStrength <= -2 ? 'အချစ်ရေးတွင် အထင်လွဲမှုနှင့် စိတ်ပင်ပန်းမှု ကြုံတတ်သဖြင့် အလောတကြီး မဆုံးဖြတ်ဘဲ အချိန်ယူလေ့လာသင့်သည်။' : 'အချစ်ရေးနှင့် လူမှုဆက်ဆံရေးတွင် မတင်မကျဖြစ်တတ်ပြီး အေးအေးဆေးဆေး ထိန်းညှိသွားသင့်သည်။'));
-            relParas.push(`<strong>အချစ်ရေးနှင့် အိမ်ထောင်ကံ (${PLANETS[loveP].name})</strong> — ${loveText}`);
-            relReasons.push(rowReasonBullet(rLove, `အိမ်ထောင်ဂြိုဟ် (${PLANETS[loveP].name})`));
+            relParas.push(`<strong>အချစ်ရေးနှင့် အိမ်ထောင်ကံ (${PLANETS[loveP].name})</strong> — ${loveText} ${karakaReadingForRow(res,rLove,'relationships')}`);
+            relReasons.push(rowReasonBullet(rLove, `အိမ်ထောင်ဂြိုဟ် (${PLANETS[loveP].name})`) + karakaReasonForRow(res,rLove));
             if (isIttha(rLoveFriend)) relReasons.push(rowReasonBullet(rLoveFriend, `အိမ်ထောင်အတွင်းမိတ် (${PLANETS[loveFriendP].name})`));
           }
         } else {
@@ -3031,8 +3072,7 @@
         const tone = mat > 0 ? 'pos' : mat < 0 ? 'neg' : 'zero';
         return [signedStrengthPercent(mat), `sheet-strength sheet-strength--${tone}`];
       };
-      const baseKarakaDay = res.karakaBaseDay ?? res.birthDay;
-      const karakaName = planet => KARAKA_LIST[getKarakaIdxForPlanet(baseKarakaDay,planet)]?.name || '·';
+      const karakaName = row => karakaForAtta(res,row)?.name || '·';
       const pair = rows => rows.map(r => [
         cell(r.attaP,r.isNameFirst ? 'sheet-blue' : r.isNameLast ? 'sheet-rose' : r.attaP === birthDay7 ? 'sheet-green' : ''),
         z(r.paraP)
@@ -3051,7 +3091,7 @@
         [n(r.attaP), 'sheet-detail-planet'],
         strengthPercent(r.totalStrength),
         // Classify this Attha row. Karaka follows Attha, not its companion planet.
-        [karakaName(r.attaP), 'sheet-karaka-name'],
+        [karakaName(r), 'sheet-karaka-name'],
         wipparitCell(r)
       ]);
       const findNameCord = set => {
