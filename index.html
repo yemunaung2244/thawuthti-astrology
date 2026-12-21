@@ -2173,11 +2173,11 @@
       return ` ပရတိုင် ကပ်ဂြိုဟ် ${PLANETS[row.paraP].name}ရဲ့ <strong>${k.name}ကာရက</strong> အရ ${k.theme}ကို ထည့်ချိန်ထားပါတယ်။ ကာရကက အားရာခိုင်နှုန်းကို မပြောင်းဘဲ ဒီအကြောင်းအရာရဲ့ ဘယ်အပိုင်းကို ဦးစားပေးဖတ်ရမလဲဆိုတာကို ခွဲပေးတာပါ။`;
     }
 
-    function focusRowEvidence(res, row, label) {
+    function focusRowEvidence(res, row, label, applied = false) {
       const planet = PLANETS[row.attaP].name;
       const other = PLANETS[row.paraP].name;
       const shift = row.wipparitFlippedLiving ? ' ဝိပ္ပရိတ်သင့်လို့ သက်ရှိ/သက်မဲ့ကို အပြန်ယူထားပေမဲ့ အားမပြောင်းပါဘူး။' : '';
-      return `<strong>${label}</strong>မှာ ${planet}ဂြိုဟ်က ${row.attaHouse.name}ဌာနမှာ ရပ်ပြီး အတ္တအား ${signedStrengthPercent(row.attaHouse.weight)} ရပါတယ်။ ကပ်ဂြိုဟ် ${other}က ဇေယျတိုင်ရဲ့ ${row.zeyaHouse.name}ဌာနနဲ့ ဆက်လို့ ${signedStrengthPercent(row.zeyaHouse.weight)} ကို ထည့်ချိန်ထားပါတယ်။ နှစ်ဖက်ပေါင်းတဲ့ ချိန်ထိုးအားက <strong>${signedStrengthPercent(row.totalStrength)}</strong> ပါ။${shift}${karakaReasonForRow(res,row)} ${pamanaReading(row,res.input.pamanaPeriod)}`;
+      return `<strong>${label}</strong>မှာ ${planet}ဂြိုဟ်က ${row.attaHouse.name}ဌာနမှာ ရပ်ပြီး အတ္တအား ${signedStrengthPercent(row.attaHouse.weight)} ရပါတယ်။ ကပ်ဂြိုဟ် ${other}က ဇေယျတိုင်ရဲ့ ${row.zeyaHouse.name}ဌာနနဲ့ ဆက်လို့ ${signedStrengthPercent(row.zeyaHouse.weight)} ကို ထည့်ချိန်ထားပါတယ်။ နှစ်ဖက်ပေါင်းတဲ့ ချိန်ထိုးအားက <strong>${signedStrengthPercent(row.totalStrength)}</strong> ပါ။${shift}${karakaReasonForRow(res,row)} ${pamanaEvidence(row,res.input.pamanaPeriod,applied)}`;
     }
 
     function renderFocusedReading(res, key) {
@@ -2188,7 +2188,8 @@
       const natal = res.mula.rows.find(r => r.attaP === p), annual = res.pawatti.rows.find(r => r.attaP === p);
       if (!natal || !annual) return '';
       const m = Math.sign(natal.totalStrength), a = Math.sign(annual.totalStrength);
-      const out = topic.annual[a > 0 ? 0 : a < 0 ? 1 : 2];
+      const event = eventWithPamana(annual,res.input.pamanaPeriod,key);
+      const out = event || topic.annual[a > 0 ? 0 : a < 0 ? 1 : 2];
       let body = out, reason;
       if (m && a && m !== a) {
         body += ' ' + topic.natal[m > 0 ? 0 : 1];
@@ -2201,9 +2202,9 @@
       } else {
         reason = 'မူလအားမှာ ကောင်းဆိုးကျေနေလို့ ဒီနှစ်အတွက် လက်ရှိနှစ်ရဲ့ သဘောကို အဓိက ဖတ်ထားပါတယ်။';
       }
-      return makePredictionCard(topic.title,'','',[[body,pamanaReading(annual,res.input.pamanaPeriod),karakaReadingForRow(res,annual,key) || topic.practical].filter(Boolean).join(' ')],[
+      return makePredictionCard(topic.title,'','',[[body,karakaReadingForRow(res,annual,key) || topic.practical].filter(Boolean).join(' ')],[
         focusRowEvidence(res,natal,'မူလအတ္တတိုင်'),
-        focusRowEvidence(res,annual,'လက်ရှိနှစ် အတ္တတိုင်'),
+        focusRowEvidence(res,annual,'လက်ရှိနှစ် အတ္တတိုင်',!!event),
         reason
       ]);
     }
@@ -2358,7 +2359,7 @@
         reading = topic.neutral;
       }
       const nuance = karakaReadingForRow(res,row);
-      return `<strong>${domainText}</strong>။ ${[reading,pamanaReading(row,res.input.pamanaPeriod),nuance].filter(Boolean).join(' ')}`;
+      return `<strong>${domainText}</strong>။ ${[eventWithPamana(row,res.input.pamanaPeriod,domainText) || reading,nuance].filter(Boolean).join(' ')}`;
     }
 
     function describeHouseWeight(house) {
@@ -2497,7 +2498,7 @@
         if (!r) continue;
         bizSum += r.totalStrength;
         bizParas.push(buildNaturalRowNarrative(r, t.label, res));
-        bizReasons.push(rowReasonBullet(r, t.label) + karakaReasonForRow(res,r));
+        bizReasons.push(rowReasonBullet(r, t.label) + karakaReasonForRow(res,r) + ' ' + pamanaEvidence(r,input.pamanaPeriod,!!eventWithPamana(r,input.pamanaPeriod,t.label)));
       }
       const katContra = set.contradictions.find(c => c.type.includes('ကပ်ဂြိုဟ်ဆန့်ကျင်ဘက်'));
       if (katContra) { bizParas.push(`<strong>${katContra.type}</strong> — ${katContra.effect}`); bizReasons.push(explainContradiction(katContra)); }
@@ -2510,7 +2511,7 @@
           const rSp = set.rows.find(r => r.attaP === spP);
           if (rSp) {
             relParas.push(buildNaturalRowNarrative(rSp, spLabel, res));
-            relReasons.push(rowReasonBullet(rSp, spLabel) + karakaReasonForRow(res,rSp));
+            relReasons.push(rowReasonBullet(rSp, spLabel) + karakaReasonForRow(res,rSp) + ' ' + pamanaEvidence(rSp,input.pamanaPeriod,!!eventWithPamana(rSp,input.pamanaPeriod,spLabel)));
             if (rSp.attaHouse.yadayaBad && rSp.isLiving && rSp.zeyaIdx >= 3) {
               const dMap = { 3: 'မယားငယ် သို့မဟုတ် အပြင်လူဝင်ရောက်နှောင့်ယှက်မှု ပေါ်တတ်သည်။', 4: 'ခင်ပွန်း/ဇနီးအတွက် စိတ်ပူပန်ရတတ်သည်။', 5: 'အိမ်ထောင်ရေး ကွဲကွာပြတ်တောက်တတ်သဖြင့် အထူးထိန်းသိမ်းသင့်သည်။', 6: 'ကျန်းမာရေးချို့တဲ့မှုကြောင့် အိမ်ထောင်ရေးထိခိုက်ကွဲကွာတတ်သည်။' };
               const fPair = !isMale ? FEMALE_MARRIAGE_DISTRESS_PAIRS[`${rSp.attaP}-${rSp.paraP}`] : '';
@@ -2519,7 +2520,7 @@
             }
           }
           const rCh = set.rows.find(r => r.attaP === 4);
-          if (rCh) { relParas.push(buildNaturalRowNarrative(rCh, 'သားသမီးကိစ္စ', res)); relReasons.push(rowReasonBullet(rCh, 'သားသမီး') + karakaReasonForRow(res,rCh)); }
+          if (rCh) { relParas.push(buildNaturalRowNarrative(rCh, 'သားသမီးကိစ္စ', res)); relReasons.push(rowReasonBullet(rCh, 'သားသမီး') + karakaReasonForRow(res,rCh) + ' ' + pamanaEvidence(rCh,input.pamanaPeriod,!!eventWithPamana(rCh,input.pamanaPeriod,'သားသမီးကိစ္စ'))); }
           const rSat = set.rows.find(r => r.attaP === 0);
           if (!isMale && rSat && rSat.isLiving && (rSat.houseIdx === 3 || rSat.houseIdx === 6)) {
             relParas.push('<strong>ကိုယ်ဝန်ဆောင်ကိစ္စ</strong> — စနေဂြိုဟ် သက်ရှိအနေအထားရှိနေသဖြင့် အိမ်တွင်း၌ ကိုယ်ဝန်ဆောင်သတင်းကောင်း ကြားရတတ်သည်။');
@@ -2527,8 +2528,8 @@
           }
         } else {
           const rRel = set.rows.find(r => r.attaP === 6), rGuru = set.rows.find(r => r.attaP === 5);
-          if (rRel) { relParas.push(buildNaturalRowNarrative(rRel, 'ဆွေမျိုးအသိုင်းအဝိုင်း', res)); relReasons.push(rowReasonBullet(rRel, 'ဆွေမျိုး') + karakaReasonForRow(res,rRel)); }
-          if (rGuru) { relParas.push(buildNaturalRowNarrative(rGuru, 'ဆရာသမားနှင့် အုပ်ထိန်းသူ', res)); relReasons.push(rowReasonBullet(rGuru, 'ဆရာ/အုပ်ထိန်းသူ') + karakaReasonForRow(res,rGuru)); }
+          if (rRel) { relParas.push(buildNaturalRowNarrative(rRel, 'ဆွေမျိုးအသိုင်းအဝိုင်း', res)); relReasons.push(rowReasonBullet(rRel, 'ဆွေမျိုး') + karakaReasonForRow(res,rRel) + ' ' + pamanaEvidence(rRel,input.pamanaPeriod,!!eventWithPamana(rRel,input.pamanaPeriod,'ဆွေမျိုးအသိုင်းအဝိုင်း'))); }
+          if (rGuru) { relParas.push(buildNaturalRowNarrative(rGuru, 'ဆရာသမားနှင့် အုပ်ထိန်းသူ', res)); relReasons.push(rowReasonBullet(rGuru, 'ဆရာ/အုပ်ထိန်းသူ') + karakaReasonForRow(res,rGuru) + ' ' + pamanaEvidence(rGuru,input.pamanaPeriod,!!eventWithPamana(rGuru,input.pamanaPeriod,'ဆရာသမားနှင့် အုပ်ထိန်းသူ'))); }
         }
         const rYoya = set.rows.find(r => r.attaP === 0);
         if (rYoya) {
@@ -2542,12 +2543,13 @@
         // Lesson 11: ခရီး (၄) မျိုး ဟောနည်း
         const rTravel = set.rows.find(r => r.attaP === 6);
         const travelNotes = [];
+        const travelEvent = rTravel ? eventWithPamana(rTravel,input.pamanaPeriod,'travel') : '';
         if (rTravel) {
           const mode = elementToTravel(rTravel.effectiveElement);
           const houseTravel = TRAVEL_HOUSE_TYPES[rTravel.houseIdx];
-          travelNotes.push(rTravel.isLiving ? `ခရီးထွက်ဖြစ်ရင် ${houseTravel} အမျိုးအစားနဲ့ ပိုဆက်စပ်ပါတယ်။` : PLANET_HOUSE_READINGS[6][rTravel.houseIdx]);
-          travelNotes.push(`သွားလာပုံကိုတော့ ${mode} ဘက်နဲ့ ပိုဆက်စပ်ဖတ်ထားပါတယ်။`, pamanaReading(rTravel,input.pamanaPeriod), karakaReadingForRow(res,rTravel,'travel'));
-          relReasons.push(`${rowReasonBullet(rTravel, 'သောကြာခရီး')} ခရီးအမျိုးအစား သတ်မှတ်ရာမှာ ${houseTravel} ဆိုတဲ့ ဌာနသဘောနဲ့ ${elementToMM(rTravel.effectiveElement)} ကို တွဲကြည့်ထားပါတယ်။ ဒါကြောင့် ${mode} လို့ ဖတ်ထားပါတယ်။${karakaReasonForRow(res,rTravel)}`);
+          travelNotes.push(travelEvent || (rTravel.isLiving ? `ခရီးထွက်ဖြစ်ရင် ${houseTravel} အမျိုးအစားနဲ့ ပိုဆက်စပ်ပါတယ်။` : PLANET_HOUSE_READINGS[6][rTravel.houseIdx]));
+          travelNotes.push(`သွားလာပုံကိုတော့ ${mode} ဘက်နဲ့ ပိုဆက်စပ်ဖတ်ထားပါတယ်။`, karakaReadingForRow(res,rTravel,'travel'));
+          relReasons.push(`${rowReasonBullet(rTravel, 'သောကြာခရီး')} ခရီးအမျိုးအစား သတ်မှတ်ရာမှာ ${houseTravel} ဆိုတဲ့ ဌာနသဘောနဲ့ ${elementToMM(rTravel.effectiveElement)} ကို တွဲကြည့်ထားပါတယ်။ ဒါကြောင့် ${mode} လို့ ဖတ်ထားပါတယ်။${karakaReasonForRow(res,rTravel)} ${pamanaEvidence(rTravel,input.pamanaPeriod,!!travelEvent)}`);
         }
         const rBirthRow = set.rows.find(r => r.attaP === res.birthDay7);
         const rName1 = nameInfo ? set.rows.find(r => r.attaP === nameInfo.firstPlanet7) : null;
@@ -2556,7 +2558,7 @@
           travelNotes.unshift('ဒီကာလမှာ သွားဖို့ အကြောင်းပေါ်လာတဲ့ ခရီးကို ပိုအလေးထားဖတ်ပါတယ်။');
           relReasons.push(`နာမည်အရင်း (${nameInfo.firstChar}) နှင့် အဖျား (${nameInfo.lastChar}) နှစ်လုံးစလုံး သက်ရှိဖြစ်နေသည်။`);
         } else if ((rBirthRow && rBirthRow.isLiving) || (rName1 && rName1.isLiving) || (rName2 && rName2.isLiving)) {
-          travelNotes.unshift('ဒီကာလမှာ ယာယီခရီးသွားလာရတာမျိုး ရှိတတ်ပါတယ်။');
+          if(!travelEvent) travelNotes.unshift('ဒီကာလမှာ ယာယီခရီးသွားလာရတာမျိုး ရှိတတ်ပါတယ်။');
           relReasons.push('မွေးနံ/နာမည်ဂြိုဟ် သက်ရှိဖြစ်နေ၍ ခရီးယာယီရှိသည်။');
         }
         if (rName1) {
@@ -2589,8 +2591,9 @@
               : (rLove.totalStrength >= 2
                 ? `အချစ်ရေးနှင့် ဖူးစာကံ ကောင်းမွန်သောနှစ်ဖြစ်ပြီး ${rLove.isLiving ? rLove.livingDesc + ' နှင့် ဆုံတွေ့ချစ်ခင်ရတတ်သည်။' : 'မိတ်ဆွေကောင်းများ၏ မိတ်ဆက်မှုမှတစ်ဆင့် အဆင်ပြေနိုင်သည်။'}`
                 : (rLove.totalStrength <= -2 ? 'အချစ်ရေးတွင် အထင်လွဲမှုနှင့် စိတ်ပင်ပန်းမှု ကြုံတတ်သဖြင့် အလောတကြီး မဆုံးဖြတ်ဘဲ အချိန်ယူလေ့လာသင့်သည်။' : 'အချစ်ရေးနှင့် လူမှုဆက်ဆံရေးတွင် မတင်မကျဖြစ်တတ်ပြီး အေးအေးဆေးဆေး ထိန်းညှိသွားသင့်သည်။'));
-            relParas.push(`<strong>အချစ်ရေးနှင့် အိမ်ထောင်ကံ (${PLANETS[loveP].name})</strong> — ${loveText} ${pamanaReading(rLove,input.pamanaPeriod)} ${karakaReadingForRow(res,rLove,'relationships')}`);
-            relReasons.push(rowReasonBullet(rLove, `အိမ်ထောင်ဂြိုဟ် (${PLANETS[loveP].name})`) + karakaReasonForRow(res,rLove));
+            const loveEvent = marriageWays.length ? '' : eventWithPamana(rLove,input.pamanaPeriod,'relationships');
+            relParas.push(`<strong>အချစ်ရေးနှင့် အိမ်ထောင်ကံ (${PLANETS[loveP].name})</strong> — ${loveEvent || loveText} ${karakaReadingForRow(res,rLove,'relationships')}`);
+            relReasons.push(rowReasonBullet(rLove, `အိမ်ထောင်ဂြိုဟ် (${PLANETS[loveP].name})`) + karakaReasonForRow(res,rLove) + ' ' + pamanaEvidence(rLove,input.pamanaPeriod,!!loveEvent));
             if (isIttha(rLoveFriend)) relReasons.push(rowReasonBullet(rLoveFriend, `အိမ်ထောင်အတွင်းမိတ် (${PLANETS[loveFriendP].name})`));
           }
         } else {
@@ -3007,13 +3010,95 @@
       return '';
     }
 
-    function pamanaReading(row, queryPeriod) {
-      const p = getPamana(row,queryPeriod);
-      if (p === 'needs-time') return 'ဒီအတွဲက မေးတဲ့ နံနက်/ညနေအလိုက် ကွဲလို့ မေးချိန်မရှိသေးရင် မြဲမမြဲ မသတ်မှတ်ပါ။';
-      if (p === 'time') return 'ကာလပမာဏဖြစ်လို့ ဝင်လာတာဖြစ်စေ၊ ထွက်သွားတာဖြစ်စေ အခြေအနေ ပြန်ပြောင်းနိုင်တဲ့ ယာယီသဘောပါ။';
-      if (p === 'place') return 'ဌာနပမာဏဖြစ်လို့ ဝင်လာတာဖြစ်စေ၊ ထွက်သွားတာဖြစ်စေ ကြာရှည်တည်နိုင်တဲ့ သဘောပါ။';
-      if (p === 'middle') return 'မဇ္ဈသဘောဖြစ်လို့ မြဲမမြဲကို တစ်ဖက်သတ် မသတ်မှတ်ပါဘူး။';
+
+    // Use the direction already supported by the row, not the signed total alone.
+    function pamanaNarrativeKey(row, queryPeriod) {
+      const p=getPamana(row,queryPeriod), f=row.flowShort;
+      if(p==='time' && ['ဝင်ပြီးပြန်ထွက်','ဝင်/မမြဲ'].includes(f)) return 'inThenOut';
+      if(p==='time' && f==='ထွက်ပြီးပြန်ဝင်') return 'outThenIn';
+      if(p==='place' && ['ဧကန်ဝင်ခိုင်မြဲ','ကပ်ကောင်း'].includes(f)) return 'inToStay';
+      if(p==='place' && ['ဧကန်ထွက်ရန်ပြု','ကပ်ဆိုး','ထွက်တတ်'].includes(f)) return 'outToStay';
       return '';
+    }
+
+    const PAMANA_EVENTS = {
+      goods: {
+        inThenOut:'လိုနေတဲ့ပစ္စည်းတစ်ခုကို ခဏငှားသုံးခွင့် ရတတ်ပါတယ်။ ကိုယ်ပိုင်ဖြစ်သွားတာမျိုး မဟုတ်ဘဲ သုံးပြီးရင် ပြန်အပ်ရတဲ့သဘောပါ။',
+        outThenIn:'လက်ရှိသုံးနေတဲ့ ပစ္စည်းတစ်ခုကို ခဏငှားပေးရတတ်ပါတယ်။ အပြီးလက်လွှတ်ရတာမဟုတ်ဘဲ ကိုယ့်ဆီ ပြန်ရောက်လာတတ်ပါတယ်။',
+        inToStay:'လိုနေတဲ့ ပစ္စည်းတစ်ခု ရလာတတ်ပါတယ်။ ခဏငှားသုံးရတာထက် ကိုယ်ပိုင်ရပြီး ရေရှည်သုံးဖြစ်မယ့် သဘောပါ။',
+        outToStay:'လက်ရှိသုံးနေတဲ့ ပစ္စည်းတစ်ခုကို လက်လွှတ်ရတတ်ပါတယ်။ ခဏပေးထားပြီး ပြန်ရတာမျိုးထက် ကိုယ့်လက်ထဲ ပြန်မရောက်တော့တဲ့ သဘော ပိုများပါတယ်။'
+      },
+      home: {
+        inThenOut:'နေရာထိုင်ခင်း အဆင်ပြေသွားတတ်ပေမဲ့ ယာယီသုံးခွင့်ရတာမျိုး ဖြစ်ပြီး နောက်ပိုင်း ပြန်ပြောင်းစီစဉ်ရတတ်ပါတယ်။',
+        outThenIn:'လက်ရှိနေရာကို ခဏလက်လွှတ်ထားရတာမျိုး ရှိတတ်ပေမဲ့ နောက်ပိုင်း ပြန်သုံးလို့ရတတ်ပါတယ်။',
+        inToStay:'နေရာထိုင်ခင်းကိစ္စမှာ အဆင်ပြေတဲ့ နေရာရလာပြီး ယာယီမဟုတ်ဘဲ ဆက်နေဖြစ်တတ်ပါတယ်။',
+        outToStay:'လက်ရှိအသုံးပြုနေတဲ့ နေရာတစ်ခုကို လက်လွှတ်ရပြီး အစားထိုးနေရာကို ရေရှည်စီစဉ်ရတတ်ပါတယ်။'
+      },
+      money: {
+        inThenOut:'ငွေဝင်လာတတ်ပေမဲ့ အသုံးစရိတ်တစ်ခုအတွက် ပြန်ထွက်လို့ စုငွေအဖြစ် မကျန်တာမျိုး ဖြစ်တတ်ပါတယ်။',
+        outThenIn:'ငွေတချို့ အရင်ထုတ်သုံးရတတ်ပေမဲ့ နောက်ပိုင်း ပြန်ဝင်လာတာမျိုး ရှိတတ်ပါတယ်။',
+        inToStay:'ဝင်လာတဲ့ငွေထဲက တချို့ကို ချက်ချင်းပြန်မသုံးရဘဲ စုထားနိုင်တတ်ပါတယ်။',
+        outToStay:'အသုံးစရိတ်တစ်ခုအတွက် ငွေထွက်ရတတ်ပါတယ်။ ခဏကြိုထုတ်ထားတာထက် ပြန်မဝင်တော့တဲ့ ကုန်ကျစရိတ်မျိုး ပိုဖြစ်တတ်ပါတယ်။'
+      },
+      work: {
+        inThenOut:'အလုပ်တာဝန်သစ်တစ်ခု လက်ခံရတတ်ပေမဲ့ ယာယီတာဝန်မျိုး ဖြစ်ပြီး ပြီးသွားရင် မူလအလုပ်ကို ပြန်ဆက်ရတတ်ပါတယ်။',
+        outThenIn:'လုပ်နေတဲ့အလုပ်တစ်ခု ခဏရပ်ထားရတတ်ပေမဲ့ နောက်ပိုင်း ပြန်ဆက်ခွင့် ရလာတတ်ပါတယ်။',
+        inToStay:'ရလာတဲ့ အလုပ်တာဝန်သစ်က ခဏကူလုပ်ရတာမျိုးထက် ကိုယ်ဆက်ကိုင်ရတဲ့ တာဝန်တစ်ခု ဖြစ်လာတတ်ပါတယ်။',
+        outToStay:'လက်ရှိအလုပ်တာဝန်တစ်ခုက ခဏရပ်တာမျိုးထက် လွှဲပေးပြီး ကိုယ်ပြန်မကိုင်တော့တာမျိုး ပိုဖြစ်တတ်ပါတယ်။'
+      },
+      study: {
+        inThenOut:'ခဏတာ သင်ယူခွင့် ရလာတတ်ပေမဲ့ အစီအစဉ်ပြီးတာနဲ့ အဲဒီအတိုင်း ဆက်သင်ဖို့ မဖြစ်တာမျိုး ရှိတတ်ပါတယ်။',
+        outThenIn:'သင်ယူနေတဲ့ အစီအစဉ်တစ်ခု ခဏနားထားရပေမဲ့ နောက်ပိုင်း ပြန်တက်နိုင်တတ်ပါတယ်။',
+        inToStay:'ကိုယ်နဲ့ကိုက်တဲ့ သင်ယူခွင့်တစ်ခု ရလာပြီး ခဏစမ်းရုံမဟုတ်ဘဲ ဆက်သင်ဖြစ်တတ်ပါတယ်။',
+        outToStay:'သင်ယူနေတဲ့ အစီအစဉ်တစ်ခုကို ခဏနားရုံထက် ရပ်လိုက်ပြီး တခြားနည်းလမ်းနဲ့ ဆက်သင်ဖြစ်တတ်ပါတယ်။'
+      },
+      people: {
+        inThenOut:'နီးစပ်သူတစ်ယောက်နဲ့ အဆက်အသွယ် ပိုရလာတတ်ပေမဲ့ အဲဒီလို မကြာခဏ ဆုံဖြစ်တာက ခဏတာပဲ ဖြစ်နိုင်ပါတယ်။',
+        outThenIn:'နီးစပ်သူတစ်ယောက်နဲ့ ခဏအဆက်အသွယ် နည်းသွားတတ်ပေမဲ့ နောက်ပိုင်း ပြန်ဆက်သွယ်ဖြစ်တတ်ပါတယ်။',
+        inToStay:'နီးစပ်သူတစ်ယောက်နဲ့ အဆက်အသွယ် ပိုကောင်းလာပြီး ခဏတစ်ဖြုတ်မဟုတ်ဘဲ ဆက်ထိန်းထားဖြစ်တတ်ပါတယ်။',
+        outToStay:'နီးစပ်သူတစ်ယောက်နဲ့ ဆုံဖြစ်တာ လျော့သွားပြီး အရင်လို မကြာခဏ ပြန်တွေ့ဖြစ်ဖို့ အချိန်ယူရတတ်ပါတယ်။'
+      },
+      travel: {
+        inThenOut:'သွားဖို့ အကြောင်းပေါ်လာတတ်ပေမဲ့ ခဏတာ သွားပြန်ရတဲ့ခရီးမျိုး ပိုဖြစ်တတ်ပါတယ်။',
+        outThenIn:'စီစဉ်ထားတဲ့ ခရီးကို ခဏရွှေ့ရတတ်ပေမဲ့ နောက်ပိုင်း ပြန်စီစဉ်ပြီး သွားဖြစ်တတ်ပါတယ်။',
+        inToStay:'စီစဉ်ဖြစ်တဲ့ သွားလာရေးအစီအစဉ်က တစ်ခေါက်တည်းနဲ့ မပြီးဘဲ နောက်ပိုင်းလည်း အဲဒီအတိုင်း ဆက်သွားလာရတတ်ပါတယ်။',
+        outToStay:'ပုံမှန်သွားလာနေတဲ့ လမ်းကြောင်း ဒါမှမဟုတ် ခရီးအစီအစဉ်တစ်ခု ရပ်သွားပြီး အစားထိုးစီစဉ်ရတတ်ပါတယ်။'
+      }
+    };
+
+    const PAMANA_DOMAINS = {
+      'အိမ်နေရာထိုင်ခင်း':'home', 'အိမ်တွင်းငွေကြေး':'money', 'လက်ရှိဝင်ငွေ':'money',
+      'စိန်နှင့် စက်ပစ္စည်း':'goods', 'ရွှေထည်နှင့် ဥစ္စာ':'goods', 'စက်ပစ္စည်းနှင့် ယာဉ်':'goods',
+      'လက်ရှိအလုပ်အကိုင်':'work', 'ပညာရေးနှင့် မိတ်ဆွေ':'study',
+      'ဇနီးမယားနှင့် ဆွေမျိုး':'people', 'ခင်ပွန်းနှင့် အိမ်တွင်းရေး':'people', 'သားသမီးကိစ္စ':'people',
+      'ဆွေမျိုးအသိုင်းအဝိုင်း':'people', 'ဆရာသမားနှင့် အုပ်ထိန်းသူ':'people', relationships:'people'
+    };
+
+    function eventWithPamana(row, queryPeriod, domain) {
+      const k=pamanaNarrativeKey(row,queryPeriod);
+      // For a person-led goods row or a pet matter, keep the original
+      // interpretation instead of inventing a particular possession.
+      const group=PAMANA_DOMAINS[domain] || domain;
+      if(group==='goods' && row.isLiving) return '';
+      let sentence = PAMANA_EVENTS[group]?.[k] || '';
+      // Keep the event tied to the actual section, including the wording
+      // used in the example approved for equipment.
+      if(group==='goods' && sentence) {
+        const noun = domain==='ရွှေထည်နှင့် ဥစ္စာ' ? 'တန်ဖိုးရှိပစ္စည်း' : 'စက်ပစ္စည်း';
+        sentence = sentence.replace('တဲ့ ပစ္စည်းတစ်ခု','တဲ့ '+noun+'တစ်ခု').replace('တဲ့ပစ္စည်းတစ်ခု','တဲ့ '+noun+'တစ်ခု');
+      }
+      return sentence;
+    }
+
+    function pamanaEvidence(row, queryPeriod, applied) {
+      const p=getPamana(row,queryPeriod);
+      if (p==='needs-time') return 'ဒီအတွဲမှာ မေးမြန်းချိန် နံနက်/ညနေအလိုက် ပမာဏကွဲလို့ မေးချိန်မသတ်မှတ်ထားရင် အဟောထဲ မထည့်ပါဘူး။';
+      if (p==='middle') return '<strong>မဇ္ဈပမာဏ</strong> ဖြစ်လို့ မြဲမမြဲ တစ်ဖက်သတ် မဖတ်ထားပါဘူး။';
+      if (p!=='time' && p!=='place') return '';
+      const name=p==='time'?'ကာလပမာဏ':'ဌာနပမာဏ';
+      return applied
+        ? `အတ္တနဲ့ ပရအတွဲရဲ့ <strong>${name}</strong> ကို ဝင်ထွက်ကိန်းနဲ့ တွဲပြီး ${p==='time'?'ယာယီဖြစ်ပုံ':'ရေရှည်ဖြစ်ပုံ'}ကို ဖတ်ထားပါတယ်။`
+        : `အတွဲအရ <strong>${name}</strong> ဖြစ်ပေမဲ့ ဒီအဟောကို မြဲမမြဲ တစ်ဖက်သတ် မဖတ်ထားပါဘူး။`;
     }
 
     function chapter3KarakaCard(res) {
