@@ -630,6 +630,10 @@
     .sheet-towers { margin-top:12px; grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.96fr); }
     .sheet-towers table.sheet-angawizza tbody tr:nth-child(3) td { border-bottom:0; }
     .sheet-towers .sheet-angawizza td { padding-inline:2px; }
+    .sheet-angawizza tbody td { position:relative; }
+    .sheet-angawizza .sheet-angawizza-arrow { display:block; position:absolute; inset-block:0; inset-inline-end:3%; height:100%; width:min(27%,18px); overflow:visible; pointer-events:none; color:#963d27; }
+    .sheet-angawizza-arrow path { fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+    .sheet-angawizza-arrow circle { fill:currentColor; }
     .sheet-angawizza tbody td { border-inline:1px solid #d7dfe2; }
     .sheet-angawizza tbody tr:first-child td { border-top:1px solid #d7dfe2; }
     .sheet-angawizza tbody tr:last-child td { border-bottom:1px solid #d7dfe2; }
@@ -3214,9 +3218,26 @@
       return { akha, tower, start:time(start), end:time(end), key:parts.year+parts.month+parts.day+'-'+day+'-'+slot };
     }
 
-    function renderCurrentAngawizza(info) {
+    function angawizzaNameArrow(row, from, to, label) {
+      if (from < 0 || to < 0 || row < Math.min(from,to) || row > Math.max(from,to)) return '';
+      const edgeTowardEnd = from < to ? 24 : 0;
+      const edgeFromStart = 24 - edgeTowardEnd;
+      const start = row === from, end = row === to;
+      const path = from === to ? 'M 3 7 C 21 1 21 23 3 17 M 7 13 L 3 17 L 7 21'
+        : start ? `M 3 12 H 13 V ${edgeTowardEnd}`
+        : end ? `M 13 ${edgeFromStart} V 12 H 3 M 7 8 L 3 12 L 7 16`
+        : 'M 13 0 V 24';
+      const accessibility = start ? `role="img" aria-label="${label}"` : 'aria-hidden="true"';
+      return `<svg class="sheet-angawizza-arrow" viewBox="0 0 20 24" preserveAspectRatio="none" ${accessibility}><path d="${path}"/>${start ? `<circle cx="3" cy="${from === to ? 7 : 12}" r="1.8"/>` : ''}</svg>`;
+    }
+
+    function renderCurrentAngawizza(info, firstPlanet, lastPlanet) {
+      const from = info.tower.indexOf(firstPlanet), to = info.tower.indexOf(lastPlanet);
+      const label = from >= 0 && to >= 0
+        ? `အမည်အစနံ ${PLANETS[firstPlanet].name} မှ အဆုံးနံ ${PLANETS[lastPlanet].name} သို့`
+        : '';
       return `<caption>အင်္ဂဝိဇ္ဇာ<wbr>တိုင်</caption><thead><tr><th scope="col">လက်ရှိအခါ</th></tr></thead>
-        <tbody>${info.tower.map((p,i) => `<tr><td${i === 3 ? ' class="sheet-akha-center" title="အခါဂြိုဟ်"' : ''}>${toMM(p)}</td></tr>`).join('')}</tbody>
+        <tbody>${info.tower.map((p,i) => `<tr><td${i === 3 ? ' class="sheet-akha-center" title="အခါဂြိုဟ်"' : ''}>${toMM(p)}${angawizzaNameArrow(i,from,to,label)}</td></tr>`).join('')}</tbody>
         <tfoot><tr><td><strong>${PLANETS[info.akha].name}အခါ</strong><br><time>${toMM(info.start)}</time>–<wbr><time>${toMM(info.end)}</time><br>မြန်မာစံတော်ချိန်</td></tr></tfoot>`;
     }
 
@@ -3225,7 +3246,7 @@
       if (!table) return;
       const info = getCurrentAngawizza();
       if (table.dataset.akha !== info.key) {
-        table.innerHTML = renderCurrentAngawizza(info);
+        table.innerHTML = renderCurrentAngawizza(info, Number(table.dataset.nameFirst), Number(table.dataset.nameLast));
         table.dataset.akha = info.key;
       }
     }
@@ -3444,7 +3465,7 @@
           </div>
           ${table('ဂြိုဟ်စား',['အတ္တ','ပရ'],pair(mula.rows),findNameCord(mula))}
           ${table('သက်ရောက်',['အတ္တ','ပရ'],pair(pawatti.rows),findNameCord(pawatti))}
-          <table id="sheet-angawizza-current" class="sheet-angawizza" data-akha="${angawizzaNow.key}">${renderCurrentAngawizza(angawizzaNow)}</table>
+          <table id="sheet-angawizza-current" class="sheet-angawizza" data-akha="${angawizzaNow.key}" data-name-first="${res.nameInfo?.firstPlanet7 ?? '-'}" data-name-last="${res.nameInfo?.lastPlanet7 ?? '-'}">${renderCurrentAngawizza(angawizzaNow,res.nameInfo?.firstPlanet7,res.nameInfo?.lastPlanet7)}</table>
           ${zeyaExplanation ? `<p id="sheet-zeya-explain" class="sheet-zeya-explain hidden">${zeyaExplanation}</p>` : ''}
           ${satugumban ? `<p class="sheet-nit-notice">သတိပြုရန် · ${satugumban.level.split(' (', 1)[0]} သင့်နေပါသည်။</p>` : ''}
         </div>
