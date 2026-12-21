@@ -756,6 +756,8 @@
     .booklet-toolbar { position:sticky; z-index:2; top:0; display:flex; justify-content:center; flex-wrap:wrap; gap:8px; padding:calc(8px + env(safe-area-inset-top)) 12px 9px; background:#fff; border-bottom:1px solid #dcd4c6; }
     .booklet-toolbar button,.sheet-pdf-button { font:inherit; font-weight:700; color:#722d22; background:#fff; border:1px solid currentColor; border-radius:8px; padding:7px 12px; min-height:42px; cursor:pointer; }
     .booklet-toolbar .booklet-save { color:#fff; background:#722d22; border-color:#722d22; }
+    .booklet-export-help { flex:0 0 100%; margin:0; color:#455660; font-size:11px; line-height:1.6; text-align:center; }
+    .booklet-export-help span { display:block; }
     .sheet-pdf-button { width:100%; }
     .pred-header .sheet-pdf-button { width:auto; }
     .booklet-pred-action { display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; }
@@ -775,19 +777,20 @@
     #booklet-report .sheet-upper { padding-top:0; }
     #booklet-report .sheet-atta-toggle,#booklet-report .sheet-dasa { margin:12px 0 0; padding:8px; }
     #booklet-report .card { box-shadow:none; }
+    #booklet-report :is(.pred-para,.reason-prose p,.booklet-note,.booklet-detail-heading) { font-size:15pt; line-height:1.65; }
     @media print {
       @page { size:A4 portrait; margin:13mm; }
       html:has(body.booklet-open), body.booklet-open { width:auto; max-width:none; height:auto; overflow:visible!important; }
       body.booklet-open > :not(#booklet-preview) { display:none!important; }
       #booklet-preview:not([hidden]) { position:static; inset:auto; overflow:visible; background:#fff; }
       .booklet-toolbar { display:none!important; }
-      #booklet-report { width:auto; margin:0; padding:0; font-size:10.5pt; line-height:1.7; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+      #booklet-report { width:auto; margin:0; padding:0; font-size:15pt; line-height:1.65; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
       .booklet-cover { aspect-ratio:auto; min-height:254mm; padding:17mm; break-inside:avoid; break-after:page; page-break-after:always; }
       .booklet-cover h1 { font-size:29pt; }
       .booklet-cover-person { font-size:17pt; }
       .booklet-emblem { width:30mm; }
       .booklet-chapter { margin:0 0 6mm; }
-      .booklet-chart { break-inside:avoid; }
+      #booklet-report :is(.sheet-upper,.sheet-middle,.sheet-towers) { break-inside:avoid; }
       .booklet-reading-start { break-before:page; page-break-before:always; }
       .booklet-chapter-title,#booklet-report h3,#booklet-report h4,.booklet-detail-heading { break-after:avoid; }
       #booklet-report p { orphans:2; widows:2; overflow-wrap:anywhere; }
@@ -1148,7 +1151,12 @@
   <section id="booklet-preview" aria-label="ဇာတာနှင့် အဟော PDF အစမ်းကြည့်ရန်" hidden>
     <div class="booklet-toolbar">
       <button type="button" onclick="closeChartBooklet()">နောက်သို့</button>
-      <button type="button" id="booklet-save" class="booklet-save" onclick="printChartBooklet()">PDF သိမ်းရန်</button>
+      <button type="button" id="booklet-save" class="booklet-save" aria-describedby="booklet-export-help" onclick="printChartBooklet()">PDF သိမ်း / မျှဝေ</button>
+      <p class="booklet-export-help" id="booklet-export-help">
+        <span>A4 · စာကိုယ် 15 pt</span>
+        <span>iPhone: PDF အစမ်းပုံမှာ Share → Save to Files (သို့) ပို့မယ့် App ကို ရွေးပါ။</span>
+        <span>Android / ကွန်ပျူတာ: Save as PDF ကို ရွေးပါ။</span>
+      </p>
     </div>
     <article id="booklet-report" lang="my"></article>
   </section>
@@ -4149,6 +4157,7 @@ class TraditionalMyanmarCalendar {
 
 
     let bookletReturnFocus = null;
+    let bookletPreviousTitle = null;
     function copyBookletSection(source) {
       const copy = source.cloneNode(true);
       copy.classList.remove('hidden');
@@ -4181,6 +4190,9 @@ class TraditionalMyanmarCalendar {
       if (!modal.hidden) return;
       refreshCurrentAngawizza();
       bookletReturnFocus = document.activeElement;
+      bookletPreviousTitle = document.title;
+      const fileLabel = String(res.input.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim().slice(0,90);
+      document.title = 'ဇာတာနှင့် အဟော' + (fileLabel ? ' - ' + fileLabel : '');
       report.innerHTML = `
         <header class="booklet-cover">
           <p class="booklet-cover-brand">မြန်မာ့ရိုးရာ ခေတ်သစ်ဆန်း</p>
@@ -4241,6 +4253,8 @@ class TraditionalMyanmarCalendar {
       document.body.classList.remove('booklet-open');
       bookletReturnFocus?.focus({preventScroll:true});
       bookletReturnFocus = null;
+      if (bookletPreviousTitle !== null) document.title = bookletPreviousTitle;
+      bookletPreviousTitle = null;
     }
 
     function printChartBooklet() {
