@@ -20,7 +20,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - name: Prepare static web app
-        run: mkdir -p _site && cp index.html previous.html manifest.webmanifest sw.js app-icon-192.png app-icon-512.png app-icon-maskable.png _site/
+        run: |
+          mkdir -p _site/vendor
+          cp index.html previous.html manifest.webmanifest sw.js app-icon-192.png app-icon-512.png app-icon-maskable.png pdf-export.js _site/
+          cp vendor/html2canvas-1.4.1.min.js vendor/html2canvas-LICENSE.txt _site/vendor/
+          test -s _site/pdf-export.js && test -s _site/vendor/html2canvas-1.4.1.min.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
