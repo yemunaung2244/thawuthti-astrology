@@ -634,6 +634,8 @@
     .sheet-angawizza .sheet-angawizza-arrow { display:block; position:absolute; inset-block:0; inset-inline-end:3%; height:100%; width:min(27%,18px); overflow:visible; pointer-events:none; color:#963d27; }
     .sheet-angawizza-arrow path { fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
     .sheet-angawizza-arrow circle { fill:currentColor; }
+    .sheet-angawizza-arrow.sheet-angawizza-cord-arrow { color:#653f8e; }
+    .sheet-angawizza-cord-label { display:block; margin:1px 0 4px; border:1px solid #d6c9e3; border-radius:5px; background:#f8f3fc; color:#653f8e; font-size:10px; font-weight:700; line-height:1.6; overflow-wrap:anywhere; }
     .sheet-angawizza tbody td { border-inline:1px solid #d7dfe2; }
     .sheet-angawizza tbody tr:first-child td { border-top:1px solid #d7dfe2; }
     .sheet-angawizza tbody tr:last-child td { border-bottom:1px solid #d7dfe2; }
@@ -3218,7 +3220,20 @@
       return { akha, tower, start:time(start), end:time(end), key:parts.year+parts.month+parts.day+'-'+day+'-'+slot };
     }
 
-    function angawizzaNameArrow(row, from, to, label) {
+    // Fixed house pairs from Saya U Tun Yi's exposition of the Buddha pillar.
+    // Indexes are zero-based, from the top; the name arrow retains the actual direction.
+    const ANGAWIZZA_CORDS = [
+      { houses: [0,4], name:'ပင်းယကြိုး' },
+      { houses: [2,6], name:'သာစည်ကြိုး' },
+      { houses: [1,5], name:'အမြစ်အညွှန့်ကြိုး' }
+    ];
+
+    function findAngawizzaCord(from, to) {
+      return ANGAWIZZA_CORDS.find(({houses:[upper,lower]}) =>
+        Math.min(from,to) === upper && Math.max(from,to) === lower);
+    }
+
+    function angawizzaNameArrow(row, from, to, label, cord) {
       if (from < 0 || to < 0 || row < Math.min(from,to) || row > Math.max(from,to)) return '';
       const edgeTowardEnd = from < to ? 24 : 0;
       const edgeFromStart = 24 - edgeTowardEnd;
@@ -3228,17 +3243,18 @@
         : end ? `M 13 ${edgeFromStart} V 12 H 3 M 7 8 L 3 12 L 7 16`
         : 'M 13 0 V 24';
       const accessibility = start ? `role="img" aria-label="${label}"` : 'aria-hidden="true"';
-      return `<svg class="sheet-angawizza-arrow" viewBox="0 0 20 24" preserveAspectRatio="none" ${accessibility}><path d="${path}"/>${start ? `<circle cx="3" cy="${from === to ? 7 : 12}" r="1.8"/>` : ''}</svg>`;
+      return `<svg class="sheet-angawizza-arrow${cord ? ' sheet-angawizza-cord-arrow' : ''}" viewBox="0 0 20 24" preserveAspectRatio="none" ${accessibility}><path d="${path}"/>${start ? `<circle cx="3" cy="${from === to ? 7 : 12}" r="1.8"/>` : ''}</svg>`;
     }
 
     function renderCurrentAngawizza(info, firstPlanet, lastPlanet) {
       const from = info.tower.indexOf(firstPlanet), to = info.tower.indexOf(lastPlanet);
+      const cord = findAngawizzaCord(from,to);
       const label = from >= 0 && to >= 0
-        ? `အမည်အစနံ ${PLANETS[firstPlanet].name} မှ အဆုံးနံ ${PLANETS[lastPlanet].name} သို့`
+        ? `အမည်အစနံ ${PLANETS[firstPlanet].name} မှ အဆုံးနံ ${PLANETS[lastPlanet].name} သို့${cord ?` · ${cord.name}` : ''} `
         : '';
       return `<caption>အင်္ဂဝိဇ္ဇာ<wbr>တိုင်</caption><thead><tr><th scope="col">လက်ရှိအခါ</th></tr></thead>
-        <tbody>${info.tower.map((p,i) => `<tr><td${i === 3 ? ' class="sheet-akha-center" title="အခါဂြိုဟ်"' : ''}>${toMM(p)}${angawizzaNameArrow(i,from,to,label)}</td></tr>`).join('')}</tbody>
-        <tfoot><tr><td><strong>${PLANETS[info.akha].name}အခါ</strong><br><time>${toMM(info.start)}</time>–<wbr><time>${toMM(info.end)}</time><br>မြန်မာစံတော်ချိန်</td></tr></tfoot>`;
+        <tbody>${info.tower.map((p,i) => `<tr><td${i === 3 ? ' class="sheet-akha-center" title="အခါဂြိုဟ်"' : ''}>${toMM(p)}${angawizzaNameArrow(i,from,to,label,cord)}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td>${cord ? `<span class="sheet-angawizza-cord-label">${cord.name}</span>` : ''}<strong>${PLANETS[info.akha].name}အခါ</strong><br><time>${toMM(info.start)}</time>–<wbr><time>${toMM(info.end)}</time><br>မြန်မာစံတော်ချိန်</td></tr></tfoot>`;
     }
 
     function refreshCurrentAngawizza() {
