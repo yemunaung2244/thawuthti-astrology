@@ -673,6 +673,10 @@
     .sheet-dasa thead th:nth-child(2) { width:37%; }
     .sheet-dasa time { display:block; white-space:nowrap; font-size:11px; }
     .sheet-dasa time span { display:block; }
+    .sub-dasa-form { display:flex; flex-wrap:wrap; align-items:end; gap:8px; margin:8px 0; }
+    .sub-dasa-form label { display:grid; gap:4px; min-width:66px; flex:1; color:#455660; font-size:12px; }
+    .sub-dasa-form input,.sub-dasa-form select { min-width:0; width:100%; padding:6px; font:inherit; color:#192329; background:#fff; border:1px solid #dce3e7; border-radius:6px; }
+    .sub-dasa-form button { flex-basis:100%; }
     .sheet-dasa tbody tr[aria-current="true"] > * { background:#edf6f3; color:#165e53; font-weight:700; }
     .sheet-cord-cell { position:relative; }
     .sheet-cord-mark { position:absolute; z-index:1; pointer-events:none; left:14%; top:-1px; bottom:-1px; width:2px; transform:translateX(-50%); background:currentColor; }
@@ -905,6 +909,13 @@
             </div>
           </div>
 
+          <details class="heritage-panel">
+            <summary>မေးမြန်းချိန် (ပမာဏစစ်ရန်၊ သိမှရွေးပါ)</summary>
+            <label class="field-label" for="in-pamana-period">မေးမြန်းချိန် အပိုင်း</label>
+            <select id="in-pamana-period" class="input-field">
+              <option value="">မသတ်မှတ်</option><option value="am">နံနက်</option><option value="pm">ညနေ</option>
+            </select>
+          </details>
           <button id="calendar-reset" class="calendar-reset hidden" type="button" onclick="resetCalendarOverrides()">အလိုအလျောက်တန်ဖိုး ပြန်ယူရန်</button>
           <button type="submit" class="btn-primary">ဇာတာတွက်မည်</button>
         </form>
@@ -2166,7 +2177,7 @@
       const planet = PLANETS[row.attaP].name;
       const other = PLANETS[row.paraP].name;
       const shift = row.wipparitFlippedLiving ? ' ဝိပ္ပရိတ်သင့်လို့ သက်ရှိ/သက်မဲ့ကို အပြန်ယူထားပေမဲ့ အားမပြောင်းပါဘူး။' : '';
-      return `<strong>${label}</strong>မှာ ${planet}ဂြိုဟ်က ${row.attaHouse.name}ဌာနမှာ ရပ်ပြီး အတ္တအား ${signedStrengthPercent(row.attaHouse.weight)} ရပါတယ်။ ကပ်ဂြိုဟ် ${other}က ဇေယျတိုင်ရဲ့ ${row.zeyaHouse.name}ဌာနနဲ့ ဆက်လို့ ${signedStrengthPercent(row.zeyaHouse.weight)} ကို ထည့်ချိန်ထားပါတယ်။ နှစ်ဖက်ပေါင်းတဲ့ ချိန်ထိုးအားက <strong>${signedStrengthPercent(row.totalStrength)}</strong> ပါ။${shift}${karakaReasonForRow(res,row)}`;
+      return `<strong>${label}</strong>မှာ ${planet}ဂြိုဟ်က ${row.attaHouse.name}ဌာနမှာ ရပ်ပြီး အတ္တအား ${signedStrengthPercent(row.attaHouse.weight)} ရပါတယ်။ ကပ်ဂြိုဟ် ${other}က ဇေယျတိုင်ရဲ့ ${row.zeyaHouse.name}ဌာနနဲ့ ဆက်လို့ ${signedStrengthPercent(row.zeyaHouse.weight)} ကို ထည့်ချိန်ထားပါတယ်။ နှစ်ဖက်ပေါင်းတဲ့ ချိန်ထိုးအားက <strong>${signedStrengthPercent(row.totalStrength)}</strong> ပါ။${shift}${karakaReasonForRow(res,row)} ${pamanaReading(row,res.input.pamanaPeriod)}`;
     }
 
     function renderFocusedReading(res, key) {
@@ -2190,7 +2201,7 @@
       } else {
         reason = 'မူလအားမှာ ကောင်းဆိုးကျေနေလို့ ဒီနှစ်အတွက် လက်ရှိနှစ်ရဲ့ သဘောကို အဓိက ဖတ်ထားပါတယ်။';
       }
-      return makePredictionCard(topic.title,'','',[body + ' ' + (karakaReadingForRow(res,annual,key) || topic.practical)],[
+      return makePredictionCard(topic.title,'','',[[body,pamanaReading(annual,res.input.pamanaPeriod),karakaReadingForRow(res,annual,key) || topic.practical].filter(Boolean).join(' ')],[
         focusRowEvidence(res,natal,'မူလအတ္တတိုင်'),
         focusRowEvidence(res,annual,'လက်ရှိနှစ် အတ္တတိုင်'),
         reason
@@ -2242,7 +2253,7 @@
       }
 
       cards.push(makePredictionCard(
-        `လက်ရှိဂြိုဟ်စား (${PLANETS[atthalag.gyoSar].name} — ${periodKaraka.name})`,
+        `လက်ရှိဂြိုဟ်စား · ပရတိုင်ဖတ်နည်း (${PLANETS[atthalag.gyoSar].name} — ${periodKaraka.name})`,
         kmBadge, kmCls, [kmReading],
         [
           `အဋ္ဌလဂ်ခွင်အရ အသက် ${toMM(atthalag.gyoSarStartAge)} မှ ${toMM(atthalag.gyoSarEndAge)} နှစ်အတွင်း <strong>${PLANETS[atthalag.gyoSar].name} (${toMM(atthalag.gyoSar)}) ဂြိုဟ်စား</strong> ဖြစ်သည်။`,
@@ -2251,6 +2262,7 @@
         ]
       ));
 
+      cards.push(chapter3KarakaCard(res));
       return cards.join('');
     }
 
@@ -2346,7 +2358,7 @@
         reading = topic.neutral;
       }
       const nuance = karakaReadingForRow(res,row);
-      return `<strong>${domainText}</strong>။ ${[reading,nuance].filter(Boolean).join(' ')}`;
+      return `<strong>${domainText}</strong>။ ${[reading,pamanaReading(row,res.input.pamanaPeriod),nuance].filter(Boolean).join(' ')}`;
     }
 
     function describeHouseWeight(house) {
@@ -2534,7 +2546,7 @@
           const mode = elementToTravel(rTravel.effectiveElement);
           const houseTravel = TRAVEL_HOUSE_TYPES[rTravel.houseIdx];
           travelNotes.push(rTravel.isLiving ? `ခရီးထွက်ဖြစ်ရင် ${houseTravel} အမျိုးအစားနဲ့ ပိုဆက်စပ်ပါတယ်။` : PLANET_HOUSE_READINGS[6][rTravel.houseIdx]);
-          travelNotes.push(`သွားလာပုံကိုတော့ ${mode} ဘက်နဲ့ ပိုဆက်စပ်ဖတ်ထားပါတယ်။`, karakaReadingForRow(res,rTravel,'travel'));
+          travelNotes.push(`သွားလာပုံကိုတော့ ${mode} ဘက်နဲ့ ပိုဆက်စပ်ဖတ်ထားပါတယ်။`, pamanaReading(rTravel,input.pamanaPeriod), karakaReadingForRow(res,rTravel,'travel'));
           relReasons.push(`${rowReasonBullet(rTravel, 'သောကြာခရီး')} ခရီးအမျိုးအစား သတ်မှတ်ရာမှာ ${houseTravel} ဆိုတဲ့ ဌာနသဘောနဲ့ ${elementToMM(rTravel.effectiveElement)} ကို တွဲကြည့်ထားပါတယ်။ ဒါကြောင့် ${mode} လို့ ဖတ်ထားပါတယ်။${karakaReasonForRow(res,rTravel)}`);
         }
         const rBirthRow = set.rows.find(r => r.attaP === res.birthDay7);
@@ -2577,7 +2589,7 @@
               : (rLove.totalStrength >= 2
                 ? `အချစ်ရေးနှင့် ဖူးစာကံ ကောင်းမွန်သောနှစ်ဖြစ်ပြီး ${rLove.isLiving ? rLove.livingDesc + ' နှင့် ဆုံတွေ့ချစ်ခင်ရတတ်သည်။' : 'မိတ်ဆွေကောင်းများ၏ မိတ်ဆက်မှုမှတစ်ဆင့် အဆင်ပြေနိုင်သည်။'}`
                 : (rLove.totalStrength <= -2 ? 'အချစ်ရေးတွင် အထင်လွဲမှုနှင့် စိတ်ပင်ပန်းမှု ကြုံတတ်သဖြင့် အလောတကြီး မဆုံးဖြတ်ဘဲ အချိန်ယူလေ့လာသင့်သည်။' : 'အချစ်ရေးနှင့် လူမှုဆက်ဆံရေးတွင် မတင်မကျဖြစ်တတ်ပြီး အေးအေးဆေးဆေး ထိန်းညှိသွားသင့်သည်။'));
-            relParas.push(`<strong>အချစ်ရေးနှင့် အိမ်ထောင်ကံ (${PLANETS[loveP].name})</strong> — ${loveText} ${karakaReadingForRow(res,rLove,'relationships')}`);
+            relParas.push(`<strong>အချစ်ရေးနှင့် အိမ်ထောင်ကံ (${PLANETS[loveP].name})</strong> — ${loveText} ${pamanaReading(rLove,input.pamanaPeriod)} ${karakaReadingForRow(res,rLove,'relationships')}`);
             relReasons.push(rowReasonBullet(rLove, `အိမ်ထောင်ဂြိုဟ် (${PLANETS[loveP].name})`) + karakaReasonForRow(res,rLove));
             if (isIttha(rLoveFriend)) relReasons.push(rowReasonBullet(rLoveFriend, `အိမ်ထောင်အတွင်းမိတ် (${PLANETS[loveFriendP].name})`));
           }
@@ -2975,6 +2987,183 @@
       </details>`;
     }
 
+
+    // Chapter 5, figure 2. These are ordered Atta → Para pairs.
+    const PAMANA_CLOCK = {
+      '2,4':['time','place'], '0,4':['place','time'], '2,5':['place','time'],
+      '4,4':['place','time'], '4,3':['time','']
+    };
+    const PAMANA_TIME = new Set(['1,5','3,6','0,8','1,0','3,8','1,3','6,0','4,8']);
+    const PAMANA_PLACE = new Set(['1,6','3,5','2,8','4,6','0,5','6,2','1,4','8,3']);
+    function getPamana(row, queryPeriod) {
+      const key = `${row.attaP},${row.paraP}`;
+      if (PAMANA_CLOCK[key]) return queryPeriod ? PAMANA_CLOCK[key][queryPeriod === 'am' ? 0 : 1] : 'needs-time';
+      // Chapter 5 separates broken friend/enemy/element combinations as middle.
+      if (/တု|ပျက်/.test(row.pair.category) && !PAMANA_PLACE.has(key)) return 'middle';
+      if (PAMANA_TIME.has(key)) return 'time';
+      if (PAMANA_PLACE.has(key)) return 'place';
+      if (row.pair.category.includes('ပါပ အညမည') || row.pair.category.includes('ပဋိပက္ခဥဒါသိန်')) return 'time';
+      if (row.pair.category.includes('သောမ အညမည')) return 'place';
+      return '';
+    }
+
+    function pamanaReading(row, queryPeriod) {
+      const p = getPamana(row,queryPeriod);
+      if (p === 'needs-time') return 'ဒီအတွဲက မေးတဲ့ နံနက်/ညနေအလိုက် ကွဲလို့ မေးချိန်မရှိသေးရင် မြဲမမြဲ မသတ်မှတ်ပါ။';
+      if (p === 'time') return 'ကာလပမာဏဖြစ်လို့ ဝင်လာတာဖြစ်စေ၊ ထွက်သွားတာဖြစ်စေ အခြေအနေ ပြန်ပြောင်းနိုင်တဲ့ ယာယီသဘောပါ။';
+      if (p === 'place') return 'ဌာနပမာဏဖြစ်လို့ ဝင်လာတာဖြစ်စေ၊ ထွက်သွားတာဖြစ်စေ ကြာရှည်တည်နိုင်တဲ့ သဘောပါ။';
+      if (p === 'middle') return 'မဇ္ဈသဘောဖြစ်လို့ မြဲမမြဲကို တစ်ဖက်သတ် မသတ်မှတ်ပါဘူး။';
+      return '';
+    }
+
+    function chapter3KarakaCard(res) {
+      const a = res.atthalag;
+      const p = a.gyoSar, k = a.karaka, house = a.gyoSarMbHouse;
+      const goodHouse = ['ahtun','thaik','yaza'].includes(house.id);
+      const methods = [
+        'ကိစ္စဟောင်း ထပ်ဖြစ်လာတာနဲ့ ကိုယ်တိုင် ပြန်ကိုင်တွယ်ရတာကို အလေးထားဖတ်ပါတယ်။',
+        'ပိုင်ဆိုင်မှု၊ အမွေအနှစ်နဲ့ ကိုယ်ပိုင်ဆုံးဖြတ်ခွင့်ဘက်ကို အလေးထားဖတ်ပါတယ်။',
+        'ကိုယ်တိုင်အားထုတ်မှုနဲ့ နှစ်ဦးပူးပေါင်းလုပ်ဆောင်မှုဘက်ကို အလေးထားဖတ်ပါတယ်။',
+        'အလုပ်အသစ်၊ ထပ်တိုးတာဝန်နဲ့ အငြင်းပွားမှုဘက်ကို အလေးထားဖတ်ပါတယ်။',
+        'သူတစ်ပါးအကူအညီကို အသုံးချပြီး အလုပ်အထမြောက်နိုင်ပုံကို အလေးထားဖတ်ပါတယ်။',
+        'အဟောင်းတစ်ခုကို စွန့်လွှတ်ရတာ၊ ပယ်ရှားရတာဘက်ကို အလေးထားဖတ်ပါတယ်။',
+        'ခိုင်မြဲအောင် ထိန်းသိမ်းတာနဲ့ စုဆောင်းတည်ဆောက်ထားတာဘက်ကို အလေးထားဖတ်ပါတယ်။',
+        'ဆုံးရှုံးထားတာ ပြန်ရယူချင်တဲ့သဘောနဲ့ ကိုယ့်ဆုံးဖြတ်ချက်ကို ပြန်စစ်ရတာဘက်ကို အလေးထားဖတ်ပါတယ်။'
+      ];
+      const angle = methods[KARAKA_LIST.indexOf(k)];
+      const emphasis = k.good
+        ? goodHouse ? 'ကာရကနဲ့ မူလဌာန အားပေးတာချင်း တိုက်ဆိုင်နေပါတယ်။' : 'ကာရကဘက်က အားပေးပေမဲ့ မူလဌာနက မထောက်ပံ့လို့ အကျိုးကို အပြည့်မယူပါဘူး။'
+        : goodHouse ? 'ကာရကဘက်က သတိထားရပေမဲ့ မူလဌာနက ခုခံပေးတဲ့သဘော ရှိပါတယ်။' : 'ကာရကရော မူလဌာနပါ တစ်ဖက်တည်းဖြစ်လို့ သတိထားရမယ့်ဘက်ကို ပိုအလေးထားပါတယ်။';
+      const nm = res.mahabote.nameMahabote;
+      const nameNote = !nm ? '' : nm.h2.good
+        ? 'အမည်အဖျားက ကောင်းဌာနရပ်လို့ အမည်အရ အားပေးနိုင်တဲ့အပိုင်းကိုလည်း တွဲဖတ်ထားပါတယ်။'
+        : 'အမည်အဖျားက အနိဋ္ဌဌာနရပ်လို့ ရလဒ်ပိုင်းကို အလောတကြီး မဆုံးဖြတ်ဖို့ပါ ထည့်ဖတ်ထားပါတယ်။';
+      return makePredictionCard('ဂြိုဟ်စားမဟာဘုတ် · ကျမ်း အခန်း (၃)', '', '',
+        [emphasis + ' ' + angle + (nameNote ? ' '+nameNote : '')],
+        [`စားနေတဲ့ ${PLANETS[p].name}ကို မွေးနံကစတဲ့ အဋ္ဌလဂ်ကာရကအစဉ်မှာ တိုက်လို့ <strong>${k.name}ကာရက</strong> ရပါတယ်။ မူလမဟာဘုတ်မှာတော့ ${house.name}ဌာနဖြစ်ပါတယ်။ ဒီကာရကက ဂြိုဟ်စားမဟာဘုတ်အတွက် ဖြစ်ပြီး ဆန်းတိုင်အဟောမှာ သုံးတဲ့ ပရတိုင်ကပ်ဂြိုဟ်ကာရကနဲ့ သီးခြားပါ။`]);
+    }
+
+    function renderParivara(res) {
+      const topics = [['ပရိဝါရ','အခြံအရံ'],['အာယု','အသက်'],['နဂရ','မြို့ပြကျေးရွာ'],['ဘုမ္မိ','မြေ / အောင်မြေ'],['ဂဟပတိ','စည်းစိမ်'],['တေဇ','တန်ခိုးအာဏာ'],['ဌာန','မွေးဖွားနေထိုင်ရာ'],['သီရိ','ကျက်သရေမင်္ဂလာ']];
+      const worlds = ['ဗြဟ္မာဘုံ','နတ်ဘုံ','လူ့ဘုံ','အသူရကာယ်ဘုံ','တိရစ္ဆာန်ဘုံ','ပြိတ္တာဘုံ','ငရဲဘုံ'];
+      const start = ATTHALAG_ORDER.indexOf(res.birthDay);
+      return `<details class="sheet-dasa"><summary>ပရိဝါရ (၈) ဌာန · မူလဇေယျ</summary><p>မွေးနံမှ လက်ယာရစ် ချပြီး မူလဇေယျနဲ့ တိုက်ထားပါတယ်။ ရာဟုအတွက် မူလဇေယျ (၇) ဌာနထဲမှာ သီးခြားနေရာမရှိလို့ အဆင့်မသတ်မှတ်ပါ။</p>
+      <table class="sheet-atta-details"><thead><tr><th>ပရိဝါရဌာန</th><th>ဂြိုဟ်</th><th>မူလဇေယျ · အဆင့်</th></tr></thead><tbody>${topics.map(([name,desc],i)=>{
+        const p=ATTHALAG_ORDER[(start+i)%8], j=res.mula.zeya.indexOf(p);
+        const tier = j < 0 ? 'မသတ်မှတ်' : [ZEYA_HOUSES[j].name,j<3?'ပဏီတ':j===3?'မဇ္ဈိမ':'ဟီန',worlds[j]].join(' · ');
+        return `<tr><th scope="row">${name}<br><small>${desc}</small></th><td>${PLANETS[p].name}</td><td>${tier}</td></tr>`;
+      }).join('')}</tbody></table></details>`;
+    }
+
+    function fourPillarAudit(res) {
+      const m=res.mula, a=res.pawatti;
+      const indexes=[m.bdAttaIdx,m.bdParaIdx,a.bdAttaIdx,a.bdParaIdx];
+      const weights=[4,-3,3,2,-2,-4,0]; // Chapter 8, figure 9; distinct from ordinary Atta weights.
+      const ausp=indexes.every(i=>i===0||i===2);
+      const pya=indexes.filter(i=>i===1).length;
+      const neg=indexes.filter(i=>i>=4).length;
+      const named=res.satugumban?.level.split(' (')[0] ||
+        (ausp ? 'စတုဂုမ္ဘဥစ်' : pya===4 ? 'စတုဂုမ္ဘပြ' : (neg===4 || (neg===2 && pya===2)) ? 'စတုဂုမ္ဘနိစ်' : '');
+      return {indexes, weights, named, sum:indexes.reduce((t,i)=>t+weights[i],0)};
+    }
+
+    function renderFourPillarAudit(res) {
+      const a=fourPillarAudit(res);
+      const labels=['မူလအတ္တ','မူလပရ','ပဝတ္တိအတ္တ','ပဝတ္တိပရ'];
+      const signed = v => (v>0?'+':v<0?'−':'')+toMM(Math.abs(v));
+      return `<details class="sheet-dasa"><summary>စတုဂုမ္ဘ · ၄ တိုင်ပေါင်း အားစစ်</summary><p>မွေးနံ ${PLANETS[res.birthDay7].name} · ${a.named||'ဥစ် / ပြ / နိစ် အထူးအနေအထား မတွေ့ပါ'}</p>
+      <table class="sheet-atta-details"><thead><tr><th>တိုင်</th><th>မွေးနံရပ်ရာ</th><th>၄ တိုင်ပေါင်းသတ်မှတ်အား</th></tr></thead><tbody>${a.indexes.map((i,j)=>`<tr><th scope="row">${labels[j]}</th><td>${ATTA_HOUSES[i].name}</td><td>${signed(a.weights[i])} မတ်</td></tr>`).join('')}<tr><th scope="row" colspan="2">စုစုပေါင်း</th><td>${signed(a.sum)} မတ်</td></tr></tbody></table><p>အခန်း (၈) ပုံ (၉) ရဲ့ သီးခြားမတ်အားဖြစ်ပြီး အတ္တတိုင် ရာခိုင်နှုန်းကို မပြောင်းပါ။</p></details>`;
+    }
+
+
+    // Chapter 1's life-period table is expressed in 30-day units for each
+    // month. It is separate from the app's unchanged 365-day annual schedule.
+    function calculateLifeSubDasa(birthDay, years, months, days) {
+      let i=ATTHALAG_ORDER.indexOf(birthDay);
+      if (i<0 || !Number.isInteger(years) || years<0 || years>=108 ||
+          !Number.isInteger(months) || months<0 || months>11 || !Number.isInteger(days) || days<0 || days>29) return null;
+      let remaining=years*360+months*30+days, fromBirth=0;
+      for(let step=0;step<8;step++){
+        const p=ATTHALAG_ORDER[i], length=PLANETS[p].duration*360;
+        if(remaining<length){
+          const unit=length/8, active=Math.floor(remaining/unit);
+          return {p, sleeping:SAMASAT[p], remaining, length, active, unit, fromBirth, rows:ATTHALAG_ORDER.map((_,j)=>({
+            planet:ATTHALAG_ORDER[(i+j)%8], from:j*unit, until:(j+1)*unit,
+            state:j===active?'ဝင်ဆဲ':j<active?'စားပြီး':'စားရန်ကျန်'
+          }))};
+        }
+        remaining-=length; fromBirth+=length; i=(i+1)%8;
+      }
+      return null;
+    }
+
+    function dailySubDasa(day,time) {
+      const i=ATTHALAG_ORDER.indexOf(day);
+      if(i<0 || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
+      const [h,m]=time.split(':').map(Number), minutes=h*60+m;
+      const active=Math.floor(minutes/180);
+      return {active, elapsed:minutes%180, remaining:180-minutes%180, rows:ATTHALAG_ORDER.map((_,j)=>({
+        planet:ATTHALAG_ORDER[(i+j)%8],from:180*j,until:180*(j+1),state:j===active?'ဝင်ဆဲ':j<active?'စားပြီး':'စားရန်ကျန်'
+      }))};
+    }
+
+    function dasaUnitText(d) {
+      return `${toMM(Math.floor(d/360))} နှစ် ${toMM(Math.floor(d%360/30))} လ ${toMM(d%30)} ရက်`;
+    }
+
+    function dasaTimeText(m) {
+      return `${toMM(String(Math.floor(m/60)).padStart(2,'0'))}:${toMM(String(m%60).padStart(2,'0'))}`;
+    }
+
+    function subDasaRows(rows,fmt) {
+      return `<table class="sheet-atta-details"><thead><tr><th>ဂြိုဟ်</th><th>အစ–အဆုံး</th><th>အနေအထား</th></tr></thead><tbody>${rows.map(r=>`<tr${r.state==='ဝင်ဆဲ'?' aria-current="true"':''}><th scope="row">${PLANETS[r.planet].name}</th><td>${fmt(r.from)} မှ ${fmt(r.until)}</td><td>${r.state}</td></tr>`).join('')}</tbody></table>`;
+    }
+
+    function renderSupplementalDasa(res) {
+      const days=ATTHALAG_ORDER.map(p=>`<option value="${p}"${p===res.birthDay?' selected':''}>${PLANETS[p].name}</option>`).join('');
+      return `<details class="sheet-dasa booklet-interactive-detail"><summary>ဂြိုဟ်စား / ဂြိုဟ်အိပ် အန္တရဒသာ</summary>
+        <p>ကျမ်း အခန်း (၁) ကိန်းစိတ်အတိုင်း ပြည့်ပြီးအသက်နှင့် လ၊ ရက်ကို ထည့်ပါ။ ဒီအပိုင်းက ၃၆၅ ရက် သက်ရောက်ဒသာနဲ့ သီးခြားပါ။</p>
+        <form class="sub-dasa-form" onsubmit="updateLifeSubDasa(event)">
+          <label>နှစ်<input name="years" type="number" inputmode="numeric" min="0" max="107" required></label>
+          <label>လ<input name="months" type="number" inputmode="numeric" min="0" max="11" required></label>
+          <label>ရက်<input name="days" type="number" inputmode="numeric" min="0" max="29" required></label>
+          <button type="submit" class="btn-soft btn-soft-accent">အန္တရဒသာတွက်ရန်</button>
+        </form><div class="sub-dasa-result" aria-live="polite"></div></details>
+        <details class="sheet-dasa booklet-interactive-detail"><summary>မွေးနေ့ / မေးနေ့ အန္တရဒသာ · ၃ နာရီစီ</summary>
+        <p>မွေးချိန်တွက်ရင် မွေးနေ့နှင့် မွေးချိန်ကို၊ မေးချိန်တွက်ရင် မေးတဲ့နေ့နှင့် အချိန်ကို ရွေးပါ။</p>
+        <form class="sub-dasa-form" onsubmit="updateDailySubDasa(event)">
+          <label>နေ့နံ<select name="weekday">${days}</select></label>
+          <label>အချိန်<input name="clock" type="time" required></label>
+          <button type="submit" class="btn-soft btn-soft-accent">နေ့ဒသာတွက်ရန်</button>
+        </form><div class="sub-dasa-result" aria-live="polite"></div></details>`;
+    }
+
+    function updateLifeSubDasa(event) {
+      event.preventDefault();
+      const res=currentState.result;
+      if(!res) return;
+      const f=event.currentTarget,data=new FormData(f);
+      const values=['years','months','days'].map(k=>data.get(k));
+      const x=values.some(v=>v===''||v===null)?null:calculateLifeSubDasa(res.birthDay,...values.map(Number));
+      const out=f.nextElementSibling;
+      if(!x){out.textContent='ပြည့်ပြီး အသက်၊ လ၊ ရက်ကို ပြန်စစ်ပါ။';return;}
+      const spent=x.remaining-x.active*x.unit;
+      out.innerHTML=`<p><strong>${PLANETS[x.p].name} သထူလ · ${PLANETS[x.sleeping].name} ဂြိုဟ်အိပ်</strong><br>
+      သထူလ ဂတ ${dasaUnitText(x.remaining)} · ဂမျ ${dasaUnitText(x.length-x.remaining)}<br>
+      <strong>${PLANETS[x.rows[x.active].planet].name} အန္တရ</strong> · ဂတ ${dasaUnitText(spent)} · ဂမျ ${dasaUnitText(x.unit-spent)}</p>${subDasaRows(x.rows,dasaUnitText)}`;
+    }
+
+    function updateDailySubDasa(event) {
+      event.preventDefault();
+      const f=event.currentTarget,data=new FormData(f);
+      const day=Number(data.get('weekday')),clock=data.get('clock');
+      const x=dailySubDasa(day,clock);
+      const out=f.nextElementSibling;
+      if(!x){out.textContent='နေ့နံနဲ့ အချိန်ကို ပြန်စစ်ပါ။';return;}
+      out.innerHTML=`<p>${PLANETS[day].name} · ${dasaTimeText(Number(clock.slice(0,2))*60+Number(clock.slice(3)))}<br>
+      <strong>${PLANETS[x.rows[x.active].planet].name} အန္တရ</strong> · ဂတ ${dasaTimeText(x.elapsed)} · ဂမျ ${dasaTimeText(x.remaining)}</p>${subDasaRows(x.rows,dasaTimeText)}`;
+    }
+
     function renderCompactSheet(res, changed = '') {
       const { input, mahabote, atthalag, mula, pawatti, birthDay7, satugumban } = res;
       const order = [null, 'adhipati', null, 'ahtun', 'thaik', 'yaza', 'marana', 'binga', 'puti'];
@@ -3197,13 +3386,17 @@
             ${detailGroup('သက်ရောက်', pawatti)}
           </table>
         </details>
-        ${renderAnnualDasa(input, atthalag.thetYauk)}`;
+        ${renderAnnualDasa(input, atthalag.thetYauk)}
+        ${renderParivara(res)}
+        ${renderFourPillarAudit(res)}
+        ${renderSupplementalDasa(res)}`;
     }
 
     function startNewSheetChart() {
       currentState.result = null;
       updateKakkinChartContext();
       document.getElementById('in-name').value = '';
+      document.getElementById('in-pamana-period').value = '';
       resetCalendarOverrides();
       document.getElementById('btn-save-top').classList.add('hidden');
       document.getElementById('pred-empty').classList.remove('hidden');
@@ -3754,6 +3947,7 @@ class TraditionalMyanmarCalendar {
         marital: currentState.marital,
         birthDate: document.getElementById('in-date').value,
         period: currentState.period,
+        pamanaPeriod: document.getElementById('in-pamana-period').value,
         birthME: Number(document.getElementById('in-me').value),
         weekday: Number(document.getElementById('in-weekday').value),
         kozaME: Number(document.getElementById('in-koza').value),
@@ -3836,7 +4030,8 @@ class TraditionalMyanmarCalendar {
         for (const attr of ['id','aria-controls','aria-labelledby','aria-describedby','tabindex']) node.removeAttribute(attr);
         if (node.getAttribute('role') === 'button') node.removeAttribute('role');
       }
-      copy.querySelectorAll('button,select,input,script').forEach(node => node.remove());
+      copy.querySelectorAll('.booklet-interactive-detail').forEach(node => { if (!node.querySelector('.sub-dasa-result table')) node.remove(); });
+      copy.querySelectorAll('button,select,input,script,.sub-dasa-form').forEach(node => node.remove());
       copy.querySelectorAll('details').forEach(detail => {
         const part = document.createElement('div');
         part.className = detail.className;
@@ -3980,7 +4175,9 @@ class TraditionalMyanmarCalendar {
           !Number.isInteger(kozaME) || kozaME < 1300 || kozaME > 1450 ||
           !Number.isInteger(age) || age < 1 || age > 108 ||
           ![0,1,2,3,4,5,6,8].includes(weekday)) return null;
-      return { name:name.trim(), gender, marital:marital || 'single', birthDate:day, period:period || 'am', birthME, weekday, kozaME, age };
+      const pamanaPeriod=data.pamanaPeriod || '';
+      if(!['','am','pm'].includes(pamanaPeriod)) return null;
+      return { name:name.trim(), gender, marital:marital || 'single', birthDate:day, period:period || 'am', birthME, weekday, kozaME, age, ...(pamanaPeriod ? {pamanaPeriod} : {}) };
     }
 
     function savedBackupStatus(msg) {
@@ -4074,6 +4271,7 @@ class TraditionalMyanmarCalendar {
       switchCalcMode('birth');
       document.getElementById('in-name').value = inp.name;
       document.getElementById('in-date').value = inp.birthDate || '';
+      document.getElementById('in-pamana-period').value = inp.pamanaPeriod || '';
       setGender(inp.gender);
       setMarital(inp.marital || 'single');
       setPeriod(inp.period || 'am', false);
