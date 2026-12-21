@@ -2124,7 +2124,7 @@
 
 
     // Keep Karaka as an interpretive lens, not another score. Use the same
-    // Atta planet and birth-day basis as the calculation sheet.
+    // Para companion planet and birth-day basis as the calculation sheet.
     const KARAKA_READING_ANGLE = [
       { theme:'ကိုယ်တိုင် တာဝန်ယူရတဲ့ဘက်', action:'ကိုယ်တိုင် ကိုင်တွယ်ရမယ့်အပိုင်းကို ရှင်းထားပါ။', work:'တာဝန်တွေ တစ်ပြိုင်နက်ပုံမလာအောင် အရေးကြီးတဲ့အလုပ်ကို အရင်ရွေးပြီး ကျန်တာကို ခွဲဝေထားပါ။' },
       { theme:'ပိုင်ဆိုင်မှု၊ တာဝန်နဲ့ စီမံခွင့်ဘက်', action:'ဘယ်သူက တာဝန်ယူပြီး ဘယ်သူက ဆုံးဖြတ်ခွင့်ရှိသလဲ ရှင်းထားပါ။', money:'ငွေပမာဏတင်မကဘဲ ပိုင်ဆိုင်မှုနဲ့ စီမံခွင့် ဘယ်သူ့မှာရှိသလဲပါ သီးခြားကြည့်ပါ။' },
@@ -2136,13 +2136,13 @@
       { theme:'စကားပြောပုံနဲ့ နားလည်မှုလွဲနိုင်တဲ့ဘက်', action:'ပြောပြီးသားကိစ္စကို နှစ်ဖက်နားလည်ပုံ တူမတူ ပြန်စစ်ပါ။', relationships:'တစ်ဖက်လူရဲ့ ရည်ရွယ်ချက်ကို ကိုယ်တိုင် မခန့်မှန်းဘဲ ဘယ်လိုနားလည်ထားသလဲ အရင်မေးပါ။' }
     ];
 
-    function karakaForAtta(res, row) {
-      const index = getKarakaIdxForPlanet(res.karakaBaseDay ?? res.birthDay, row.attaP);
+    function karakaForPara(res, row) {
+      const index = getKarakaIdxForPlanet(res.karakaBaseDay ?? res.birthDay, row.paraP);
       return index < 0 ? null : { ...KARAKA_LIST[index], ...KARAKA_READING_ANGLE[index] };
     }
 
     function karakaReadingForRow(res, row, topic = '') {
-      const k = karakaForAtta(res, row);
+      const k = karakaForPara(res, row);
       if (!k) return '';
       const strength = Math.sign(row.totalStrength);
       const unstable = ['ဝင်ပြီးပြန်ထွက်','ဝင်/မမြဲ','ထွက်ပြီးပြန်ဝင်','မတင်မကျ','ကောင်း/ဆိုးကျေ'].includes(row.flowShort);
@@ -2157,9 +2157,9 @@
     }
 
     function karakaReasonForRow(res, row) {
-      const k = karakaForAtta(res, row);
+      const k = karakaForPara(res, row);
       if (!k) return '';
-      return ` ${PLANETS[row.attaP].name} အတ္တဂြိုဟ်ရဲ့ <strong>${k.name}ကာရက</strong> အရ ${k.theme}ကို ထည့်ချိန်ထားပါတယ်။ ကာရကက အားရာခိုင်နှုန်းကို မပြောင်းဘဲ ဒီအကြောင်းအရာရဲ့ ဘယ်အပိုင်းကို ဦးစားပေးဖတ်ရမလဲဆိုတာကို ခွဲပေးတာပါ။`;
+      return ` ပရတိုင် ကပ်ဂြိုဟ် ${PLANETS[row.paraP].name}ရဲ့ <strong>${k.name}ကာရက</strong> အရ ${k.theme}ကို ထည့်ချိန်ထားပါတယ်။ ကာရကက အားရာခိုင်နှုန်းကို မပြောင်းဘဲ ဒီအကြောင်းအရာရဲ့ ဘယ်အပိုင်းကို ဦးစားပေးဖတ်ရမလဲဆိုတာကို ခွဲပေးတာပါ။`;
     }
 
     function focusRowEvidence(res, row, label) {
@@ -2224,25 +2224,29 @@
         ));
       }
 
-      const kGood = atthalag.karaka.good, mGood = atthalag.gyoSarMbHouse.karakaGood;
+      // The period dates still come from Atthalag. For its reading, get the
+      // companion on the corresponding Mula row. Rahu uses Wednesday in the seven-planet pillar.
+      const periodRow = res.mula.rows.find(row => row.attaP === (atthalag.gyoSar === 8 ? 4 : atthalag.gyoSar));
+      const periodKaraka = karakaForPara(res,periodRow);
+      const kGood = periodKaraka.good, mGood = atthalag.gyoSarMbHouse.karakaGood;
       let kmReading = '', kmBadge = '', kmCls = '';
       if (kGood && mGood) {
         kmBadge = 'နှစ်ဖက်လုံးကောင်း'; kmCls = 'pill-pos';
-        kmReading = `လက်ရှိအသက် ${toMM(res.input.age)} နှစ်တွင် စားနေသော ${PLANETS[atthalag.gyoSar].name}ဂြိုဟ်စားသည် ကာရကအရ ${atthalag.karaka.name} (+) ဖြစ်သလို မဟာဘုတ်တွင်လည်း ${atthalag.gyoSarMbHouse.name} (+) ၌ ကျနေသဖြင့် ကံဇာတာအထူးအားကောင်းသော ကာလဖြစ်သည်။ ${atthalag.karaka.meaning} တို့ကို အပြည့်အဝ ခံစားရရှိနိုင်မည်။`;
+        kmReading = `လက်ရှိအသက် ${toMM(res.input.age)} နှစ်တွင် စားနေသော ${PLANETS[atthalag.gyoSar].name}ဂြိုဟ်စားသည် ကာရကအရ ${periodKaraka.name} (+) ဖြစ်သလို မဟာဘုတ်တွင်လည်း ${atthalag.gyoSarMbHouse.name} (+) ၌ ကျနေသဖြင့် ကံဇာတာအထူးအားကောင်းသော ကာလဖြစ်သည်။ ${periodKaraka.meaning} တို့ကို အပြည့်အဝ ခံစားရရှိနိုင်မည်။`;
       } else if (!kGood && !mGood) {
         kmBadge = 'သတိပြုကာလ'; kmCls = 'pill-neg';
-        kmReading = `လက်ရှိစားနေသော ${PLANETS[atthalag.gyoSar].name}ဂြိုဟ်စားသည် ကာရကအရ ${atthalag.karaka.name} (-) ဖြစ်ပြီး မဟာဘုတ်တွင်လည်း ${atthalag.gyoSarMbHouse.name} (-) ၌ ကျနေသဖြင့် အလောတကြီး စွန့်စားမှုများကို ရှောင်ကြဉ်သင့်သော ကာလဖြစ်သည်။ ${atthalag.karaka.meaning} တို့ ကြုံရတတ်သဖြင့် စိတ်ရှည်သည်းခံ၍ ထိန်းသိမ်းဆောင်ရွက်ပါ။`;
+        kmReading = `လက်ရှိစားနေသော ${PLANETS[atthalag.gyoSar].name}ဂြိုဟ်စားသည် ကာရကအရ ${periodKaraka.name} (-) ဖြစ်ပြီး မဟာဘုတ်တွင်လည်း ${atthalag.gyoSarMbHouse.name} (-) ၌ ကျနေသဖြင့် အလောတကြီး စွန့်စားမှုများကို ရှောင်ကြဉ်သင့်သော ကာလဖြစ်သည်။ ${periodKaraka.meaning} တို့ ကြုံရတတ်သဖြင့် စိတ်ရှည်သည်းခံ၍ ထိန်းသိမ်းဆောင်ရွက်ပါ။`;
       } else {
         kmBadge = 'အကောင်းအဆိုးရော'; kmCls = 'pill-warn';
-        kmReading = `လက်ရှိစားနေသော ${PLANETS[atthalag.gyoSar].name}ဂြိုဟ်စားတွင် ကာရက (${atthalag.karaka.name}) နှင့် မဟာဘုတ် (${atthalag.gyoSarMbHouse.name}) တို့ အကောင်းအဆိုး ရောယှက်နေသဖြင့် အကျိုးအပြစ် မျှတနေသော ကာလဖြစ်သည်။ ${atthalag.karaka.meaning} သဘောရှိပြီး စနစ်တကျ ကြိုးစားဆောင်ရွက်ပါက ကောင်းကျိုးဘက်သို့ ပိုမိုယိမ်းယိုင်နိုင်မည်။`;
+        kmReading = `လက်ရှိစားနေသော ${PLANETS[atthalag.gyoSar].name}ဂြိုဟ်စားတွင် ကာရက (${periodKaraka.name}) နှင့် မဟာဘုတ် (${atthalag.gyoSarMbHouse.name}) တို့ အကောင်းအဆိုး ရောယှက်နေသဖြင့် အကျိုးအပြစ် မျှတနေသော ကာလဖြစ်သည်။ ${periodKaraka.meaning} သဘောရှိပြီး စနစ်တကျ ကြိုးစားဆောင်ရွက်ပါက ကောင်းကျိုးဘက်သို့ ပိုမိုယိမ်းယိုင်နိုင်မည်။`;
       }
 
       cards.push(makePredictionCard(
-        `လက်ရှိဂြိုဟ်စား (${PLANETS[atthalag.gyoSar].name} — ${atthalag.karaka.name})`,
+        `လက်ရှိဂြိုဟ်စား (${PLANETS[atthalag.gyoSar].name} — ${periodKaraka.name})`,
         kmBadge, kmCls, [kmReading],
         [
           `အဋ္ဌလဂ်ခွင်အရ အသက် ${toMM(atthalag.gyoSarStartAge)} မှ ${toMM(atthalag.gyoSarEndAge)} နှစ်အတွင်း <strong>${PLANETS[atthalag.gyoSar].name} (${toMM(atthalag.gyoSar)}) ဂြိုဟ်စား</strong> ဖြစ်သည်။`,
-          `ကာရကအရ <strong>${atthalag.karaka.name}</strong> ဖြစ်ပြီး ${kGood ? 'ကောင်းအားဘက်' : 'ဆိုးအားဘက်'} မှာ ရှိပါတယ်။`,
+          `ဂြိုဟ်စားနဲ့ သက်ဆိုင်တဲ့ မူလတိုင်အတန်းမှာ ပရတိုင်ကပ်ဂြိုဟ် ${PLANETS[periodRow.paraP].name} ဖြစ်လို့ <strong>${periodKaraka.name}ကာရက</strong> ကို ယူပါတယ်။ ကာရကသဘောက ${kGood ? 'ကောင်းအားဘက်' : 'ဆိုးအားဘက်'} မှာ ရှိပါတယ်။`,
           `မဟာဘုတ်တွင် ${PLANETS[atthalag.gyoSar].name} သည် <strong>${atthalag.gyoSarMbHouse.name}</strong> ဌာနမှာ ရပ်နေပြီး ${mGood ? 'ကောင်းအားဘက်' : 'ဆိုးအားဘက်'} ရောက်ပါတယ်။ ဒီအဟောမှာ ကာရကဘက်နဲ့ မဟာဘုတ်ဘက်က အားနှစ်ဖက်ကို တွဲကြည့်ထားပါတယ်။`
         ]
       ));
@@ -3072,7 +3076,7 @@
         const tone = mat > 0 ? 'pos' : mat < 0 ? 'neg' : 'zero';
         return [signedStrengthPercent(mat), `sheet-strength sheet-strength--${tone}`];
       };
-      const karakaName = row => karakaForAtta(res,row)?.name || '·';
+      const karakaName = row => karakaForPara(res,row)?.name || '·';
       const pair = rows => rows.map(r => [
         cell(r.attaP,r.isNameFirst ? 'sheet-blue' : r.isNameLast ? 'sheet-rose' : r.attaP === birthDay7 ? 'sheet-green' : ''),
         z(r.paraP)
@@ -3090,7 +3094,7 @@
       const detailRows = rows => rows.map(r => [
         [n(r.attaP), 'sheet-detail-planet'],
         strengthPercent(r.totalStrength),
-        // Classify this Attha row. Karaka follows Attha, not its companion planet.
+        // Strength and classification stay on this row; Karaka comes from Para.
         [karakaName(r), 'sheet-karaka-name'],
         wipparitCell(r)
       ]);
@@ -3188,7 +3192,7 @@
           <summary id="sheet-atta-title">အတ္တတိုင် အသေးစိတ်</summary>
           <p class="sheet-strength-note" id="sheet-strength-note">၁ မတ် = ၁၂.၅%</p>
           <table class="sheet-atta-details" aria-labelledby="sheet-atta-title" aria-describedby="sheet-strength-note">
-            <thead><tr><th scope="col">အတ္တ</th><th scope="col">အား</th><th scope="col">ကာရက</th><th scope="col">အမျိုး</th></tr></thead>
+            <thead><tr><th scope="col">အတ္တ</th><th scope="col">အား</th><th scope="col">ကာရက (ပရ)</th><th scope="col">အမျိုး</th></tr></thead>
             ${detailGroup('ဂြိုဟ်စား', mula)}
             ${detailGroup('သက်ရောက်', pawatti)}
           </table>
