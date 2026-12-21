@@ -2982,7 +2982,7 @@
       };
       return `<details class="sheet-dasa">
         <summary>၄၅ ရက်ဒသာ · သက်ရောက်အန္တရဒသာ</summary>
-        ${periods ? `<p>သက်ရောက်ဂြိုဟ်မှ စ၍ တစ်ပိုင်းလျှင် ၄၅ ရက် ၁၅ နာရီ။ နှစ်ပတ်လည်မွေးရက် ၀၀:၀၀ မှ စတွက်ထားပါသည် (မြန်မာစံတော်ချိန်)။</p>
+        ${periods ? `
         <table class="sheet-atta-details">
           <thead><tr><th scope="col">ဒသာဂြိုဟ်</th><th scope="col">စချိန်</th><th scope="col">ပြောင်းချိန်</th></tr></thead>
           <tbody>${periods.map(p=>`<tr${p.active?' aria-current="true"':''}><th scope="row">${PLANETS[p.planet].name}</th><td>${time(p.from)}</td><td>${time(p.until)}</td></tr>`).join('')}</tbody>
@@ -3132,7 +3132,7 @@
       const topics = [['ပရိဝါရ','အခြံအရံ'],['အာယု','အသက်'],['နဂရ','မြို့ပြကျေးရွာ'],['ဘုမ္မိ','မြေ / အောင်မြေ'],['ဂဟပတိ','စည်းစိမ်'],['တေဇ','တန်ခိုးအာဏာ'],['ဌာန','မွေးဖွားနေထိုင်ရာ'],['သီရိ','ကျက်သရေမင်္ဂလာ']];
       const worlds = ['ဗြဟ္မာဘုံ','နတ်ဘုံ','လူ့ဘုံ','အသူရကာယ်ဘုံ','တိရစ္ဆာန်ဘုံ','ပြိတ္တာဘုံ','ငရဲဘုံ'];
       const start = ATTHALAG_ORDER.indexOf(res.birthDay);
-      return `<details class="sheet-dasa"><summary>ပရိဝါရ (၈) ဌာန · မူလဇေယျ</summary><p>မွေးနံမှ လက်ယာရစ် ချပြီး မူလဇေယျနဲ့ တိုက်ထားပါတယ်။ ရာဟုအတွက် မူလဇေယျ (၇) ဌာနထဲမှာ သီးခြားနေရာမရှိလို့ အဆင့်မသတ်မှတ်ပါ။</p>
+      return `<details class="sheet-dasa"><summary>ပရိဝါရ (၈) ဌာန · မူလဇေယျ</summary>
       <table class="sheet-atta-details"><thead><tr><th>ပရိဝါရဌာန</th><th>ဂြိုဟ်</th><th>မူလဇေယျ · အဆင့်</th></tr></thead><tbody>${topics.map(([name,desc],i)=>{
         const p=ATTHALAG_ORDER[(start+i)%8], j=res.mula.zeya.indexOf(p);
         const tier = j < 0 ? 'မသတ်မှတ်' : [ZEYA_HOUSES[j].name,j<3?'ပဏီတ':j===3?'မဇ္ဈိမ':'ဟီန',worlds[j]].join(' · ');
@@ -3157,7 +3157,7 @@
       const labels=['မူလအတ္တ','မူလပရ','ပဝတ္တိအတ္တ','ပဝတ္တိပရ'];
       const signed = v => (v>0?'+':v<0?'−':'')+toMM(Math.abs(v));
       return `<details class="sheet-dasa"><summary>စတုဂုမ္ဘ · ၄ တိုင်ပေါင်း အားစစ်</summary><p>မွေးနံ ${PLANETS[res.birthDay7].name} · ${a.named||'ဥစ် / ပြ / နိစ် အထူးအနေအထား မတွေ့ပါ'}</p>
-      <table class="sheet-atta-details"><thead><tr><th>တိုင်</th><th>မွေးနံရပ်ရာ</th><th>၄ တိုင်ပေါင်းသတ်မှတ်အား</th></tr></thead><tbody>${a.indexes.map((i,j)=>`<tr><th scope="row">${labels[j]}</th><td>${ATTA_HOUSES[i].name}</td><td>${signed(a.weights[i])} မတ်</td></tr>`).join('')}<tr><th scope="row" colspan="2">စုစုပေါင်း</th><td>${signed(a.sum)} မတ်</td></tr></tbody></table><p>အခန်း (၈) ပုံ (၉) ရဲ့ သီးခြားမတ်အားဖြစ်ပြီး အတ္တတိုင် ရာခိုင်နှုန်းကို မပြောင်းပါ။</p></details>`;
+      <table class="sheet-atta-details"><thead><tr><th>တိုင်</th><th>မွေးနံရပ်ရာ</th><th>၄ တိုင်ပေါင်းသတ်မှတ်အား</th></tr></thead><tbody>${a.indexes.map((i,j)=>`<tr><th scope="row">${labels[j]}</th><td>${ATTA_HOUSES[i].name}</td><td>${signed(a.weights[i])} မတ်</td></tr>`).join('')}<tr><th scope="row" colspan="2">စုစုပေါင်း</th><td>${signed(a.sum)} မတ်</td></tr></tbody></table></details>`;
     }
 
 
