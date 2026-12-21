@@ -627,7 +627,15 @@
     .sheet-zeya-explain { grid-column:1/-1; margin:0; color:#455660; border:1px solid #d7dfe2; border-radius:8px; padding:6px 8px; font-size:11px; line-height:1.65; }
     .saved-transfer { display:flex; flex-wrap:wrap; gap:6px; }
     .saved-transfer-help { margin:0; font-size:11px; color:#455660; }
-    .sheet-towers { margin-top:12px; }
+    .sheet-towers { margin-top:12px; grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.96fr); }
+    .sheet-towers table.sheet-angawizza tbody tr:nth-child(3) td { border-bottom:0; }
+    .sheet-towers .sheet-angawizza td { padding-inline:2px; }
+    .sheet-angawizza tbody td { border-inline:1px solid #d7dfe2; }
+    .sheet-angawizza tbody tr:first-child td { border-top:1px solid #d7dfe2; }
+    .sheet-angawizza tbody tr:last-child td { border-bottom:1px solid #d7dfe2; }
+    .sheet-angawizza .sheet-akha-center { background:#edf6f3; color:#165e53; font-weight:700; border-block:1px solid #d7dfe2; }
+    .sheet-towers .sheet-angawizza tfoot td { font-size:9px; color:#455660; line-height:1.65; height:auto; padding-top:3px; }
+    .sheet-angawizza time { white-space:nowrap; }
     .sheet-nit-notice { grid-column:2/-1; margin:0; padding:4px 5px; border:1px solid #922d40; border-radius:6px; color:#922d40; text-align:center; font-size:11px; line-height:1.6; font-weight:700; }
     .sheet-towers table { width:100%; border-collapse:collapse; table-layout:fixed; font-variant-numeric:tabular-nums; min-width:0; }
     .sheet-towers th { font-size:10px; color:#455660; padding:1px 0 3px; font-weight:600; }
@@ -3182,6 +3190,46 @@
     }
 
 
+    const ANG_AWIZZA_TIME = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Yangon', numberingSystem: 'latn', hourCycle: 'h23',
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+    });
+
+    function getCurrentAngawizza(now = new Date()) {
+      const parts = Object.fromEntries(ANG_AWIZZA_TIME.formatToParts(now).map(({type,value}) => [type,value]));
+      const localDay = new Date(Date.UTC(+parts.year,+parts.month - 1,+parts.day)).getUTCDay();
+      const minute = +parts.hour * 60 + +parts.minute;
+      // Fixed-clock method: sixteen consecutive 90-minute slots from 06:00 (Myanmar time).
+      // It is independent of the existing lost-item calculator and of chart birth/Koza data.
+      const day = ((localDay + (minute < 360 ? 6 : 0)) % 7 + 1) % 7;
+      const slot = Math.floor(((minute - 360 + 1440) % 1440) / 90);
+      const start = (360 + slot * 90) % 1440;
+      const end = (start + 90) % 1440;
+      const base = AKHA_SEQ.indexOf(day);
+      const akha = AKHA_SEQ[(base + slot) % 7];
+      const first = AKHA_SEQ.indexOf(akha);
+      // From the centre, place successive planets alternately above and below.
+      const tower = [5,3,1,0,2,4,6].map(offset => AKHA_SEQ[(first + offset) % 7]);
+      const time = m => String(Math.floor(m / 60)).padStart(2,'0') + ':' + String(m % 60).padStart(2,'0');
+      return { akha, tower, start:time(start), end:time(end), key:parts.year+parts.month+parts.day+'-'+day+'-'+slot };
+    }
+
+    function renderCurrentAngawizza(info) {
+      return `<caption>အင်္ဂဝိဇ္ဇာ<wbr>တိုင်</caption><thead><tr><th scope="col">လက်ရှိအခါ</th></tr></thead>
+        <tbody>${info.tower.map((p,i) => `<tr><td${i === 3 ? ' class="sheet-akha-center" title="အခါဂြိုဟ်"' : ''}>${toMM(p)}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td><strong>${PLANETS[info.akha].name}အခါ</strong><br><time>${toMM(info.start)}</time>–<wbr><time>${toMM(info.end)}</time><br>မြန်မာစံတော်ချိန်</td></tr></tfoot>`;
+    }
+
+    function refreshCurrentAngawizza() {
+      const table = document.getElementById('sheet-angawizza-current');
+      if (!table) return;
+      const info = getCurrentAngawizza();
+      if (table.dataset.akha !== info.key) {
+        table.innerHTML = renderCurrentAngawizza(info);
+        table.dataset.akha = info.key;
+      }
+    }
+
     function renderCompactSheet(res, changed = '') {
       const { input, mahabote, atthalag, mula, pawatti, birthDay7, satugumban } = res;
       const order = [null, 'adhipati', null, 'ahtun', 'thaik', 'yaza', 'marana', 'binga', 'puti'];
@@ -3376,6 +3424,7 @@
       const nextPeriod = ATTHALAG_ORDER[(ATTHALAG_ORDER.indexOf(atthalag.gyoSar) + 1) % ATTHALAG_ORDER.length];
       periodInfo.textContent = `လက်ရှိကာလ: အသက် ${n(atthalag.gyoSarStartAge)}–${n(atthalag.gyoSarEndAge)} နှစ်။ ` + (remaining <= 108 ? `အသက် ${n(remaining)} နှစ်မှ ${PLANETS[nextPeriod].name}ဂြိုဟ်စား။` : 'လက်ရှိ တွက်နိုင်သည့် အသက်ကန့်သတ်ချက်မှာ ၁၀၈ နှစ်အထိပါ။');
       periodInfo.classList.add('hidden');
+      const angawizzaNow = getCurrentAngawizza();
       document.getElementById('sheet-body').innerHTML = `
         <div class="sheet-upper">
           ${chart('မူလမဟာဘုတ်',mapCells(mahabote.map),`${n(input.birthME)} ခု · ${n(mahabote.rem)} ကြွင်း`,mahaboteNameArrow(mahabote.map))}
@@ -3395,6 +3444,7 @@
           </div>
           ${table('ဂြိုဟ်စား',['အတ္တ','ပရ'],pair(mula.rows),findNameCord(mula))}
           ${table('သက်ရောက်',['အတ္တ','ပရ'],pair(pawatti.rows),findNameCord(pawatti))}
+          <table id="sheet-angawizza-current" class="sheet-angawizza" data-akha="${angawizzaNow.key}">${renderCurrentAngawizza(angawizzaNow)}</table>
           ${zeyaExplanation ? `<p id="sheet-zeya-explain" class="sheet-zeya-explain hidden">${zeyaExplanation}</p>` : ''}
           ${satugumban ? `<p class="sheet-nit-notice">သတိပြုရန် · ${satugumban.level.split(' (', 1)[0]} သင့်နေပါသည်။</p>` : ''}
         </div>
@@ -4073,6 +4123,7 @@ class TraditionalMyanmarCalendar {
       const modal = document.getElementById('booklet-preview');
       const report = document.getElementById('booklet-report');
       if (!modal.hidden) return;
+      refreshCurrentAngawizza();
       bookletReturnFocus = document.activeElement;
       report.innerHTML = `
         <header class="booklet-cover">
@@ -4587,6 +4638,10 @@ class TraditionalMyanmarCalendar {
     (function init() {
       document.getElementById('in-date').value = '1996-05-15';
       syncFromGregorianDate();
+      window.setInterval(refreshCurrentAngawizza, 1000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshCurrentAngawizza();
+      });
     })();
   </script>
   <script>
