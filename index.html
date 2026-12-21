@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FFFFFF" />
-  <title>သာဝတ္ထိဆန်းဗေဒင်</title>
+  <meta name="apple-mobile-web-app-title" content="မြန်မာ့ရိုးရာ ခေတ်သစ်ဆန်း" />
+  <title>မြန်မာ့ရိုးရာ ခေတ်သစ်ဆန်း</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2244%22%20height%3D%2244%22%20rx%3D%2211%22%20fill%3D%22%23fff%22%20stroke%3D%22%23763222%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M18%2010v28m12-28v28M9%2021h30M9%2031h30%22%20fill%3D%22none%22%20stroke%3D%22%23763222%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22m24%2011%203%205-3%204-3-4z%22%20fill%3D%22%23A36727%22%2F%3E%3Ccircle%20cx%3D%2213.5%22%20cy%3D%2226%22%20r%3D%221.65%22%20fill%3D%22%23763222%22%2F%3E%3Ccircle%20cx%3D%2234.5%22%20cy%3D%2226%22%20r%3D%221.65%22%20fill%3D%22%23763222%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2235%22%20r%3D%221.65%22%20fill%3D%22%23763222%22%2F%3E%3C%2Fsvg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -792,7 +793,7 @@
     <header class="top-header">
       <div class="brand">
         <div class="brand-badge" style="box-shadow:none;"><svg aria-hidden="true" width="34" height="34" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="11" fill="#fff" stroke="#763222" stroke-width="2"/><path d="M18 10v28m12-28v28M9 21h30M9 31h30" fill="none" stroke="#763222" stroke-linecap="round" stroke-width="2"/><path d="m24 11 3 5-3 4-3-4z" fill="#A36727"/><circle cx="13.5" cy="26" r="1.65" fill="#763222"/><circle cx="34.5" cy="26" r="1.65" fill="#763222"/><circle cx="24" cy="35" r="1.65" fill="#763222"/></svg></div>
-        <h1 class="brand-title">သာဝတ္ထိဆန်းဗေဒင်</h1>
+        <h1 class="brand-title">မြန်မာ့ရိုးရာ ခေတ်သစ်ဆန်း</h1>
       </div>
       <button id="btn-save-top" type="button" onclick="saveCurrentChart()" class="btn-save-top hidden">
         သိမ်းမည်
@@ -4052,7 +4053,7 @@ class TraditionalMyanmarCalendar {
       bookletReturnFocus = document.activeElement;
       report.innerHTML = `
         <header class="booklet-cover">
-          <p class="booklet-cover-brand">သာဝတ္ထိဆန်းဗေဒင်</p>
+          <p class="booklet-cover-brand">မြန်မာ့ရိုးရာ ခေတ်သစ်ဆန်း</p>
           <svg class="booklet-emblem" viewBox="0 0 120 120" aria-hidden="true">
             <circle cx="60" cy="60" r="55" fill="none" stroke="#9d7540" />
             <circle cx="60" cy="60" r="49" fill="none" stroke="#c9aa72" stroke-dasharray="1 4" />
@@ -4228,7 +4229,7 @@ class TraditionalMyanmarCalendar {
       if (file.size > BACKUP_MAX_BYTES) { savedBackupStatus('အရန်ဖိုင် ၅ MB ထက် မကြီးရပါ။'); return; }
       let merged;
       try { merged = mergeChartBackup(JSON.parse((await file.text()).replace(/^\uFEFF/, ''))); }
-      catch (_) { savedBackupStatus('သာဝတ္ထိဆန်း အရန်ဖိုင် မှန်ကန်မှုမရှိပါ။ မူလဇာတာများ မပြောင်းလဲပါ။'); return; }
+      catch (_) { savedBackupStatus('မြန်မာ့ရိုးရာ ခေတ်သစ်ဆန်း အရန်ဖိုင် မှန်ကန်မှုမရှိပါ။ မူလဇာတာများ မပြောင်းလဲပါ။'); return; }
       if (merged.added && !persistSavedRecords(merged.records)) {
         savedBackupStatus('ဇာတာများ သိမ်း၍ မရပါ။ မူလဇာတာများ မပြောင်းလဲပါ။'); return;
       }

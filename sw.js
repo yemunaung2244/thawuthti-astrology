@@ -1,5 +1,5 @@
 // Keep the installed calculator usable offline without caching records or archive pages.
-const CACHE = 'thawuthti-shell-v1';
+const CACHE = 'thawuthti-shell-v2';
 const HOME = new URL('./', self.registration.scope).href;
 const INDEX = new URL('index.html', HOME).href;
 
