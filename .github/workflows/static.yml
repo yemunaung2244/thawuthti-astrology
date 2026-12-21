@@ -24,7 +24,9 @@ jobs:
           mkdir -p _site/vendor
           cp index.html previous.html manifest.webmanifest sw.js app-icon-192.png app-icon-512.png app-icon-maskable.png pdf-export.js _site/
           cp vendor/html2canvas-1.4.1.min.js vendor/html2canvas-LICENSE.txt _site/vendor/
+          cp -R vendor/text _site/vendor/
           test -s _site/pdf-export.js && test -s _site/vendor/html2canvas-1.4.1.min.js
+          for file in index.mjs harfbuzz.js harfbuzz.wasm ModernSannText-Regular.ttf ModernSannText-Bold.ttf; do test -s "_site/vendor/text/$file" || exit 1; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

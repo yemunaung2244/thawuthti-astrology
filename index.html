@@ -767,6 +767,9 @@
     .booklet-toolbar a { text-decoration:none; }
     .booklet-toolbar [hidden] { display:none!important; }
     .booklet-toolbar button:disabled { opacity:.5; cursor:default; }
+    @font-face { font-family:'Modern Sann Text'; src:url('./vendor/text/ModernSannText-Regular.ttf') format('truetype'); font-weight:400; }
+    @font-face { font-family:'Modern Sann Text'; src:url('./vendor/text/ModernSannText-Bold.ttf') format('truetype'); font-weight:700; }
+    .booklet-export-page :is(.pred-para,.reason-prose p) { font-family:'Modern Sann Text',sans-serif; }
     .booklet-export-stage { position:fixed; top:0; left:0; width:794px; z-index:-1; pointer-events:none; background:#fff; }
     .booklet-export-page { position:relative; box-sizing:border-box; width:794px; height:1123px; padding:49px; background:#fff; color:#292420; font-size:15pt; line-height:1.65; overflow:hidden; }
     .booklet-export-page > .booklet-export-content { width:100%; height:100%; display:flow-root; }
@@ -821,7 +824,7 @@
     }
   </style>
   <script src="./vendor/html2canvas-1.4.1.min.js?v=2" defer></script>
-  <script src="./pdf-export.js?v=3" defer></script>
+  <script src="./pdf-export.js?v=4" defer></script>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./app-icon-192.png" />
 </head>
