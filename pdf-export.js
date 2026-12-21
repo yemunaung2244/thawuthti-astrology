@@ -2,6 +2,8 @@
 (() => {
   'use strict';
   const WIDTH = 794, HEIGHT = 1123;
+  // Body and cover start at 49 CSS px; the outer 38 px are reserved blank space.
+  const MARGIN_GUARD = 38;
   const A4_WIDTH = '595.2756', A4_HEIGHT = '841.8898';
 
   const n = value => Number(value.toFixed(3));
@@ -131,7 +133,10 @@
     images.forEach(({bytes,width,height,encoding,vector},i) => {
       const id = 3+3*i;
       obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+A4_WIDTH+' '+A4_HEIGHT+'] /Resources << /XObject << /Im0 '+(id+2)+' 0 R >> /Font << '+fonts.join(' ')+' >> >> /Contents '+(id+1)+' 0 R >>');
-      const content = 'q\n'+A4_WIDTH+' 0 0 '+A4_HEIGHT+' 0 0 cm\n/Im0 Do\nQ\n'+vector.map(run=>'q\n'+visibleText(run)+'Q\n').join('');
+      const insetX = MARGIN_GUARD*px, insetY = MARGIN_GUARD*py;
+      // The guard also applies to embedded text. Leave the bottom page number in place.
+      const clip = n(insetX)+' 0 '+n(Number(A4_WIDTH)-2*insetX)+' '+n(Number(A4_HEIGHT)-insetY)+' re W n\n';
+      const content = 'q\n'+clip+'q\n'+A4_WIDTH+' 0 0 '+A4_HEIGHT+' 0 0 cm\n/Im0 Do\nQ\n'+vector.map(run=>'q\n'+visibleText(run)+'Q\n').join('')+'Q\n';
       streamObj(id+1,content);
       const filter=encoding==='flate'
         ? '/Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 3 /Columns '+width+' /BitsPerComponent 8 >>'
@@ -223,6 +228,22 @@
       }
     }
     return vector;
+  }
+
+  function clearPageMargins(canvas) {
+    // Some WebKit captures can stamp a fragment at the page origin. Remove
+    // anything outside the intended layout before encoding the page image.
+    const ctx=canvas.getContext('2d'), {width,height}=canvas;
+    const x=Math.ceil(MARGIN_GUARD*width/WIDTH), y=Math.ceil(MARGIN_GUARD*height/HEIGHT);
+    ctx.save();
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.globalAlpha=1;
+    ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#fff';
+    ctx.fillRect(0,0,width,y);
+    ctx.fillRect(0,y,x,height-y);
+    ctx.fillRect(width-x,y,x,height-y);
+    ctx.restore();
   }
 
   async function compactImage(canvas) {
@@ -372,6 +393,7 @@
           }
         });
         try {
+          clearPageMargins(canvas);
           images.push({...await compactImage(canvas),width:canvas.width,height:canvas.height,vector});
         } finally {
           canvas.width = canvas.height = 0;
