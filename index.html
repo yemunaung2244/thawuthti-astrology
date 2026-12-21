@@ -3232,9 +3232,19 @@
       { houses: [1,5], name:'အမြစ်အညွှန့်ကြိုး' }
     ];
 
+    // User's directional name cords. House indexes follow the seven-row chart from its top.
+    const ANGAWIZZA_HOUSE = { pyinPwat:0, saPwat:2, saTuYan:4, triYan:6 };
+    const ANGAWIZZA_DIRECTIONAL_CORDS = [
+      { from:ANGAWIZZA_HOUSE.saPwat, to:ANGAWIZZA_HOUSE.saTuYan, name:'ဆားဖြူးကြိုး' },
+      { from:ANGAWIZZA_HOUSE.triYan, to:ANGAWIZZA_HOUSE.saTuYan, name:'စောလှကြိုး' },
+      { from:ANGAWIZZA_HOUSE.saTuYan, to:ANGAWIZZA_HOUSE.triYan, name:'လှေဆန်ကြိုး' },
+      { from:ANGAWIZZA_HOUSE.pyinPwat, to:ANGAWIZZA_HOUSE.triYan, name:'အပြင်အာယုကပ်ကြိုး' }
+    ];
+
     function findAngawizzaCord(from, to) {
-      return ANGAWIZZA_CORDS.find(({houses:[upper,lower]}) =>
-        Math.min(from,to) === upper && Math.max(from,to) === lower);
+      return ANGAWIZZA_DIRECTIONAL_CORDS.find(cord => cord.from === from && cord.to === to)
+        || ANGAWIZZA_CORDS.find(({houses:[upper,lower]}) =>
+          Math.min(from,to) === upper && Math.max(from,to) === lower);
     }
 
     function angawizzaNameArrow(row, from, to, label, cord) {
