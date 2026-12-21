@@ -3276,14 +3276,19 @@
         return [`<span class="sheet-old-value">${before} →</span> <strong>${after}</strong>`,
           'sheet-life-kind sheet-wipparit-change'];
       };
-      const detailRows = rows => {
-        const byAttaPlanet = new Map(rows.map(r => [r.attaP,r]));
-        return VUDDHI_ORDER.map(p => byAttaPlanet.get(p)).filter(Boolean).map(r => [
-          [PLANETS[r.attaP].name, 'sheet-detail-planet'],
-          strengthPercent(r.attaHouse.weight),
-          [attaKarakaName(r.attaP), 'sheet-karaka-name'],
-          wipparitCell(r)
-        ]);
+      const detailRows = set => {
+        const byAttaPlanet = new Map(set.rows.map(r => [r.attaP,r]));
+        // For this table compare the same Atta planet, not its Para companion.
+        // The Mula set supplies Na; the Pawatti set supplies Ko.
+        return VUDDHI_ORDER.map(p => byAttaPlanet.get(p)).filter(Boolean).map(r => {
+          const h = ZEYA_HOUSES[set.zeya.indexOf(r.attaP)];
+          return [
+            [PLANETS[r.attaP].name, 'sheet-detail-planet'],
+            h ? strengthPercent(r.attaHouse.weight + h.weight) : ['·','sheet-strength'],
+            [attaKarakaName(r.attaP), 'sheet-karaka-name'],
+            wipparitCell(r)
+          ];
+        });
       };
       const findNameCord = set => {
         const first = set.rows.findIndex(row => row.isNameFirst);
@@ -3329,7 +3334,7 @@
       const detailGroup = (label, set) => {
         const trigger = set.wipparit === 'pya' ? 'ပြခွင်' : set.wipparit === 'teikkha' ? 'တိက္ခနိစ်' : '';
         const badge = trigger ? ` <span class="sheet-wipparit-badge">ဝိပ္ပရိတ် · ${trigger}</span>` : '';
-        return `<tbody><tr><th class="sheet-detail-group" scope="rowgroup" colspan="4">${label}${badge}</th></tr>${detailRows(set.rows).map(row =>
+        return `<tbody><tr><th class="sheet-detail-group" scope="rowgroup" colspan="4">${label}${badge}</th></tr>${detailRows(set).map(row =>
           `<tr><th class="${row[0][1]}" scope="row">${row[0][0]}</th>${row.slice(1).map(([value, cls]) => `<td class="${cls}">${value}</td>`).join('')}</tr>`
         ).join('')}</tbody>`;
       };
@@ -3379,9 +3384,9 @@
           <summary id="sheet-atta-title">အတ္တတိုင် အသေးစိတ်</summary>
           <p class="sheet-strength-note" id="sheet-strength-note">၁ မတ် = ၁၂.၅%</p>
           <table class="sheet-atta-details" aria-labelledby="sheet-atta-title" aria-describedby="sheet-strength-note">
-            <thead><tr><th scope="col">ဂြိုဟ် (အတ္တ)</th><th scope="col">အတ္တအား</th><th scope="col">ကာရက</th><th scope="col">အမျိုး</th></tr></thead>
-            ${detailGroup('ဂြိုဟ်စား', mula)}
-            ${detailGroup('သက်ရောက်', pawatti)}
+            <thead><tr><th scope="col">ဂြိုဟ် (အတ္တ)</th><th scope="col">ပေါင်းအား</th><th scope="col">ကာရက</th><th scope="col">အမျိုး</th></tr></thead>
+            ${detailGroup('ဂြိုဟ်စား · အတ္တ + နာ', mula)}
+            ${detailGroup('သက်ရောက် · အတ္တ + ကော', pawatti)}
           </table>
         </details>
         ${renderAnnualDasa(input, atthalag.thetYauk)}
