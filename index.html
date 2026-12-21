@@ -1689,7 +1689,8 @@
           const prev = i > 0 ? chars[i - 1] : '';
           const next = i + 1 < chars.length ? chars[i + 1] : '';
           if (prev === '\u1039') continue;
-          if (next === '\u103A') continue;
+          // Dot-below can precede asat in a syllable-final consonant (e.g. မြင့်).
+          if (next === '\u103A' || (next === '\u1037' && chars[i + 2] === '\u103A')) continue;
           result.push({ char: ch, planet: CONSONANT_TO_PLANET[ch] });
         }
       }
@@ -1697,17 +1698,20 @@
     }
 
     function parseBurmeseName(rawName, stripHonorifics = true) {
-      let cleaned = (rawName || '').trim().replace(/\s+/g, '');
+      let cleaned = (rawName || '').trim();
       if (!cleaned) return null;
       for (const prefix of (stripHonorifics ? HONORIFICS : [])) {
-        if (cleaned.startsWith(prefix) && cleaned.length > prefix.length) {
-          const rest = cleaned.slice(prefix.length);
-          if (extractSyllableInitials(rest).length >= 1) {
-            cleaned = rest;
-            break;
-          }
+        if (!cleaned.startsWith(prefix)) continue;
+        const rest = cleaned.slice(prefix.length).trimStart();
+        const [onset, next, after] = Array.from(rest);
+        const following = next === '\u1037' ? after : next;
+        // Strip a title only before a new syllable, not inside names such as မျိုး or မင်း.
+        if (CONSONANT_TO_PLANET[onset] !== undefined && following !== '\u103A' && following !== '\u1039') {
+          cleaned = rest;
+          break;
         }
       }
+      cleaned = cleaned.replace(/\s+/g, '');
       const initials = extractSyllableInitials(cleaned);
       if (initials.length === 0) return null;
       const first = initials[0], last = initials[initials.length - 1];
